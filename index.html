@@ -132,7 +132,7 @@ main{flex:999 1 640px;min-width:0;display:flex;flex-direction:column;gap:18px}
 .alert{font-size:13px;color:var(--warnInk);line-height:1.45}
 input.inp{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:14px;min-height:48px;padding:0 14px;font:inherit;font-size:15px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.cchip{display:inline-flex;align-items:center;gap:8px;background:var(--soft);border-radius:999px;padding:6px 6px 6px 14px;font-size:14px}
+.cchip{display:inline-flex;align-items:center;gap:8px;background:var(--soft);border-radius:999px;padding:8px 14px;font-size:14px}
 .cchip button{border:0;width:32px;height:32px;border-radius:50%;background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0}
 .login{max-width:420px;margin:12vh auto;background:var(--card);border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:14px}
 .boot{min-height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:var(--mut);font-size:14px}
@@ -362,12 +362,8 @@ function scrComp(){
   return `
   <div class="row">
     <section class="card" style="flex:2 1 520px"><div><h2>Кого отслеживаем</h2><div class="sub" style="margin-top:4px">Бизнес- и авторские аккаунты Instagram. Ролики забираются раз в 12 часов${c.at?', последний сбор '+fmtTime(c.at):''}.</div></div>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end">
-        <label style="flex:1 1 220px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink2)">Аккаунт<input id="compIn" class="inp" placeholder="@ник"></label>
-        ${segBtns(Object.entries(GR),S.group,'group','soft')}
-        <button class="btn" data-act="compAdd">Добавить</button></div>
-      <div id="compMsg" class="sub"></div>
-      <div class="chips">${list.map(a=>`<span class="cchip">@${esc(a.username)} <span class="sub" style="font-size:12px">${esc(GR[a.group]||a.group)}</span><button data-act="compRm" data-v="${esc(a.username)}" aria-label="Убрать ${esc(a.username)}">${ICON.x}</button></span>`).join('')||'<span class="empty">Список пуст.</span>'}</div></section>
+      <span class="sub" style="color:var(--ink2)">Чтобы добавить или убрать аккаунт, напишите Claude ник и группу.</span>
+      <div class="chips">${list.map(a=>`<span class="cchip">@${esc(a.username)} <span class="sub" style="font-size:12px">${esc(GR[a.group]||a.group)}</span></span>`).join('')||'<span class="empty">Список пуст.</span>'}</div></section>
     <section class="card" style="flex:1 1 300px"><h3>Доступ к Instagram</h3>
       <div aria-hidden="true" style="height:12px;border-radius:6px;background:var(--soft);overflow:hidden"><div style="height:100%;width:${tok.days_left!=null?Math.max(3,Math.min(100,tok.days_left/60*100)):0}%;background:${tok.days_left!=null&&tok.days_left<14?'var(--warn)':'var(--acc)'};border-radius:6px"></div></div>
       <div style="display:flex;justify-content:space-between;font-size:13px;gap:8px"><span><b>${tok.days_left!=null?plural(tok.days_left,'день','дня','дней'):'—'}</b> <span class="sub">до продления токена</span></span><span class="sub">${tok.expires?dte(tok.expires):''}</span></div>
