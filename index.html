@@ -306,6 +306,57 @@ function reelCard(r, src, date, title, stats, url, thumb){
     </div></a>`;
 }
 
+
+const ptDay = iso => new Date(iso).toLocaleDateString('en-CA',{timeZone:'America/Los_Angeles'});
+const addDay = (d,n) => { const t=new Date(d+'T12:00:00Z'); t.setUTCDate(t.getUTCDate()+n); return t.toISOString().slice(0,10); };
+function followersModel(acc){
+  const f=(EXTRA&&EXTRA.followers&&EXTRA.followers[acc])||null; if(!f) return null;
+  const days=Object.keys(f.days||{}).sort(); if(!days.length) return {f,days:[],rows:[],est:{}};
+  const R=((EXTRA&&EXTRA.reels)||[]).filter(r=>r.account===acc && rMeas(r));
+  const byDay={}; R.forEach(r=>{ const d=ptDay(r.at); (byDay[d]=byDay[d]||[]).push(r); });
+  const last=days[days.length-1], prev=days[days.length-2];
+  const pending = d => (d===last||d===prev) && !f.days[d];
+  const quiet=days.filter(d=>!pending(d) && !byDay[d] && !byDay[addDay(d,-1)]).map(d=>f.days[d]).sort((a,b)=>a-b);
+  const base = quiet.length>=3 ? quiet[Math.floor(quiet.length/2)] : 0;
+  const est={};
+  const rows=days.map(d=>{
+    const n=f.days[d]||0, cand=[];
+    (byDay[d]||[]).forEach(r=>cand.push([r,(r.views||0)]));
+    (byDay[addDay(d,-1)]||[]).forEach(r=>cand.push([r,(r.views||0)*0.5]));
+    const ex=pending(d)?0:Math.max(0,n-base), W=cand.reduce((s,c)=>s+c[1],0);
+    if(ex&&W) cand.forEach(([r,w])=>{ est[r.id]=(est[r.id]||0)+ex*w/W; });
+    return {d,n,pending:pending(d),reels:byDay[d]||[]};
+  });
+  return {f,days,rows,est,base,R};
+}
+function followersCard(acc,d){
+  const M=followersModel(acc);
+  if(!M) return '<section class="card"><h2>Подписчики</h2><div class="empty">Данные о подписках ещё не собраны. Они обновляются каждые 6 часов.</div></section>';
+  if(!M.days.length) return `<section class="card"><div class="hd"><h2>Подписчики</h2><span class="sub">сейчас ${num(M.f.followers)}</span></div><div class="empty">Instagram отдаёт статистику подписок по дням только аккаунтам от 100 подписчиков. У этого аккаунта ${num(M.f.followers)}, данные появятся, когда подписчиков станет больше.</div></section>`;
+  const from=ptDay(new Date(since(d)).toISOString());
+  const rows=M.rows.filter(r=>r.d>=from), tot=sum(rows,r=>r.n), mx=Math.max(1,...rows.map(r=>r.n));
+  const inR=M.R.filter(r=>ptDay(r.at)>=from);
+  const per = a => { const v=sum(a,r=>r.views); return v? sum(a,r=>M.est[r.id]||0)/v*1000 : null; };
+  const man=inR.filter(r=>r.source!=='night'), nig=inR.filter(r=>r.source==='night');
+  const pm=per(man), pn=per(nig);
+  const top=inR.filter(r=>(M.est[r.id]||0)>=0.5).sort((a,b)=>(M.est[b.id]||0)-(M.est[a.id]||0)).slice(0,6);
+  const bars=rows.map(r=>{ const nn=r.reels.some(x=>x.source==='night'), mm=r.reels.some(x=>x.source!=='night');
+    return `<div class="fb tip" tabindex="0" data-tip="${dte(r.d)}: ${r.pending?'ещё считается':'+'+r.n+' подписок'}${r.reels.length?' · роликов: '+r.reels.length:''}" style="padding:0;background:transparent;flex-direction:column;justify-content:flex-end;align-items:center;flex:1;min-width:0;height:100%;gap:4px">
+      <div style="width:100%;max-width:22px;border-radius:5px 5px 2px 2px;height:${r.pending?4:Math.max(3,r.n/mx*110)}px;background:${r.pending?'var(--line)':'var(--ink)'}"></div>
+      <div style="display:flex;gap:2px;height:8px">${mm?'<i class="dot" style="width:7px;height:7px;background:var(--ink2)"></i>':''}${nn?'<i class="dot hatch" style="width:7px;height:7px;background-color:var(--acc)"></i>':''}</div></div>`; }).join('');
+  return `<section class="card"><div class="hd"><div><h2>Подписчики</h2><div class="sub" style="margin-top:4px">новые подписки по дням · отметка под столбиком: в этот день вышел ролик</div></div><span class="sub">сейчас ${num(M.f.followers)}</span></div>
+    <div class="row" style="gap:12px">
+      <div class="tile acc" style="flex:1 1 180px;min-height:110px"><span class="l">Новых подписок</span><span class="v">${num(tot)}</span><span class="n">за ${d} дней · последние 1–2 дня Instagram ещё досчитывает</span></div>
+      <div class="tile soft" style="flex:1 1 180px;min-height:110px"><span class="l">Ручные ролики</span><span class="v">${pm==null?'—':fx(pm)}</span><span class="n">подписок на 1 000 просмотров, оценка</span></div>
+      <div class="tile soft" style="flex:1 1 180px;min-height:110px"><span class="l">Ночная смена</span><span class="v">${pn==null?'—':fx(pn)}</span><span class="n">подписок на 1 000 просмотров, оценка</span></div>
+    </div>
+    <div style="display:flex;align-items:flex-end;gap:3px;height:130px;padding-top:6px">${bars}</div>
+    <div class="legend"><span><i style="background:var(--ink)"></i>Подписки за день</span><span><i class="dot" style="background:var(--ink2);width:8px;height:8px;border-radius:50%"></i> ручной ролик</span><span><i class="hatch" style="background-color:var(--acc);border-radius:50%"></i>ночная смена</span></div>
+    <h3 style="margin-top:6px">Кто привёл подписчиков</h3>
+    ${top.length?`<div class="bars">${top.map(r=>`<div class="brow" style="grid-template-columns:minmax(0,1fr) 120px 90px"><a class="k" href="${esc(r.permalink||'#')}" target="_blank" rel="noopener" style="text-decoration:none" title="${esc((r.hook||r.caption||'').split('\n')[0])}">${esc(dte(r.at))} · ${r.source==='night'?'ночная смена':'ручной'} · ${esc((r.hook||r.caption||'').split('\n')[0].slice(0,80))}</a><div class="t"><div style="width:${Math.max(3,(M.est[r.id]/Math.max(...top.map(x=>M.est[x.id])))*100).toFixed(0)}%;background:${r.source==='night'?'var(--acc)':'var(--ink)'}"></div></div><span class="n">≈ ${num(M.est[r.id])}</span></div>`).join('')}</div>`:'<div class="empty">За этот период всплесков подписок после роликов не было.</div>'}
+    <span class="sub" style="line-height:1.45">Instagram не отдаёт подписки по каждому ролику, поэтому это оценка. Берутся подписки за день выхода ролика и следующий, минус обычный фон без роликов (${num(M.base)} в день). Остаток делится между свежими роликами по просмотрам. Сторис и Threads тоже приводят людей, их вклад сюда может попасть.</span></section>`;
+}
+
 function scrInstagram(){
   const acc=S.igAcc, d=S.days, L=reels(acc,d), M=L.filter(rMeas);
   if(!EXTRA || !EXTRA.reels) return '<div class="card"><div class="empty">Статистика роликов недоступна. Обновите страницу позже.</div></div>';
@@ -347,6 +398,7 @@ function scrInstagram(){
     ${shown.length?`<div class="reels">${shown.map(r=>reelCard(r,{t:r.source==='night'?'Ночная смена':'Ручной',n:r.source==='night'},dte(r.at),(r.hook||r.caption||'').split('\n')[0].slice(0,160),{views:num(r.views),chips:[['clock','Досмотр: сколько секунд в среднем смотрят',fx(rWatch(r))+' с'],['heart','Вовлечённость: лайки, комменты, репосты, сохранения на 100 просмотров',fx(rEng(r))+'%'],['send','Репосты: сколько раз переслали',num(r.shares)],['save','Сохранения: сколько раз сохранили',num(r.saved)]]},r.permalink,r.thumb)).join('')}</div>`:'<div class="empty">У этого аккаунта нет роликов со статистикой за выбранный период.</div>'}
     ${pool.length>shown.length?`<div class="more"><button class="btn ghost" data-act="more">${ICON.down}Показать ещё ${Math.min(6,pool.length-shown.length)}</button></div>`:''}
     ${pool.length?`<span class="sub" style="text-align:center">Показано ${shown.length} из ${pool.length}</span>`:''}</section>
+  ${followersCard(acc,d)}
   <section class="card" style="flex-direction:row;flex-wrap:wrap;gap:24px">
     <div style="flex:1 1 260px;display:flex;flex-direction:column;gap:10px"><h2>Сторис</h2><span class="sub">${acc==='future'?'ФЬЮЧЕ':'@pabeloglazov и injury вместе'} · ${d} дней</span>
       <div style="display:flex;gap:28px;margin-top:6px"><div><div style="font-size:30px;font-weight:600">${num(stS.length)}</div><span class="sub">кадров</span></div><div><div style="font-size:30px;font-weight:600;color:${stAvg<10?'var(--warnInk)':'var(--ink)'}">${fx(stAvg)}</div><span class="sub">просмотров на кадр</span></div></div></div>
