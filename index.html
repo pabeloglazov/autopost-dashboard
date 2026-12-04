@@ -144,7 +144,30 @@ input.search{flex:1 1 220px}
 .empty{font-size:13px;color:var(--mut);padding:8px 0}
 .alert{font-size:13px;line-height:1.45;color:var(--warn-ink)}
 footer{font-size:12px;color:var(--mut)}
-@media (max-width:700px){ main{padding:18px 14px 50px} nav.side{max-width:none;padding:18px 14px 0} header.top h1{font-size:26px} .big{font-size:34px} }
+[hidden]{display:none!important}
+.areatabs{display:flex;gap:8px;flex-wrap:wrap}
+.areatabs button{border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:999px;padding:10px 20px;font-size:15px;font-weight:600;min-height:44px;display:flex;gap:8px;align-items:center}
+.areatabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.areatabs button .cnt{font-size:12px;font-weight:500;opacity:.7}
+.menu .grp{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:4px 12px}
+.chip.g{background:#E6F4EC;color:#1B6B3F}
+[data-theme="dark"] .chip.g{background:#17301F;color:#8FD8AE}
+.reel{display:flex;gap:12px;padding:10px;border-radius:12px;background:var(--accent-soft);align-items:flex-start}
+.reel.bad{background:var(--warn-soft)}
+.reel .th{width:58px;height:103px;border-radius:8px;background:var(--soft);flex:none;object-fit:cover}
+.reel .tx{font-size:13px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
+.reel .nums{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--ink2);margin-top:6px}
+.reel .nums b{font-family:'Space Grotesk';font-size:15px;color:var(--ink)}
+.reel .mt{font-size:11px;color:var(--mut);margin-top:6px}
+.reel .mt a{color:var(--accent-ink)}
+.vs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.vs .c{border-radius:14px;padding:16px;background:var(--soft);display:flex;flex-direction:column;gap:9px}
+.vs .c.win{background:var(--accent-soft)}
+.vs .c h3{font-size:14px;display:flex;justify-content:space-between;gap:8px}
+.vs .m{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--ink2);gap:8px}
+.vs .m b{font-family:'Space Grotesk';font-size:18px;color:var(--ink)}
+.sync{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink2)}
+@media (max-width:700px){ .menu{display:none} main{padding:18px 14px 50px} nav.side{max-width:none;padding:18px 14px 0} header.top h1{font-size:26px} .big{font-size:34px} }
 </style>
 </head>
 <body>
@@ -163,16 +186,23 @@ footer{font-size:12px;color:var(--mut)}
 <div id="app" class="layout" style="display:none">
   <nav class="side" aria-label="Разделы">
     <div class="brand"><div class="logo">A</div><div><b>AUTOPOST</b><span>панель Павла</span></div></div>
-    <div class="menu">
-      <a href="#today">Сегодня</a>
-      <a href="#what">Что заходит</a>
-      <a href="#learn">Журнал выводов</a>
-      <a href="#fails">Провалы и стоп-лист</a>
-      <a href="#posts">Лучшие и худшие</a>
-      <a href="#queue">Очередь</a>
-      <a href="#stories">Сторис</a>
-      <a href="#history">Вся история</a>
-      <a href="#trends">Поиск по Threads</a>
+    <div class="menu" id="menu">
+      <a href="#today" data-area="threads">Сегодня</a>
+      <a href="#what" data-area="threads">Что заходит</a>
+      <a href="#learn" data-area="threads">Журнал выводов</a>
+      <a href="#fails" data-area="threads">Провалы и стоп-лист</a>
+      <a href="#posts" data-area="threads">Лучшие и худшие</a>
+      <a href="#queue" data-area="threads">Очередь</a>
+      <a href="#history" data-area="threads">Вся история</a>
+      <a href="#trends" data-area="threads">Поиск по Threads</a>
+      <a href="#igToday" data-area="ig">Сегодня</a>
+      <a href="#reels" data-area="ig">Reels</a>
+      <a href="#rCompare" data-area="ig">Ночная смена и ручные</a>
+      <a href="#rPosts" data-area="ig">Лучшие и худшие ролики</a>
+      <a href="#rAll" data-area="ig">Все ролики</a>
+      <a href="#learn" data-area="ig">Выводы по Reels и сторис</a>
+      <a href="#stories" data-area="ig">Сторис</a>
+      <a href="#history" data-area="ig">История сторис</a>
     </div>
     <div class="health" id="health"></div>
   </nav>
@@ -184,12 +214,7 @@ footer{font-size:12px;color:var(--mut)}
         <h1>Как идут дела</h1>
       </div>
       <div class="controls">
-        <div class="seg" id="acct" role="group" aria-label="Аккаунт">
-          <button data-a="">Все</button>
-          <button data-a="imm">@pabeloglazov</button>
-          <button data-a="pi">@pabeloglazov_injury</button>
-          <button data-a="future">ФЬЮЧЕ</button>
-        </div>
+        <div class="seg" id="acct" role="group" aria-label="Аккаунт"></div>
         <div class="seg" id="period" role="group" aria-label="Период">
           <button data-d="7">7 дн</button>
           <button data-d="14">14 дн</button>
@@ -201,15 +226,20 @@ footer{font-size:12px;color:var(--mut)}
         </button>
       </div>
     </header>
+    <div class="areatabs" id="area" role="tablist" aria-label="Площадка">
+      <button role="tab" data-ar="threads">Threads</button>
+      <button role="tab" data-ar="ig">Instagram</button>
+    </div>
 
-    <section id="today" class="grid g3" aria-label="Сегодня">
+    <section id="today" data-area="threads" class="grid g3" aria-label="Сегодня">
       <div class="card" id="cLimit"></div>
       <div class="card" id="cPrune"></div>
       <div class="card"><span class="lbl">Расписание на сегодня</span><div class="sched" id="sched"></div></div>
     </section>
 
-    <section class="grid g5" id="kpis" aria-label="Главные цифры"></section>
+    <section class="grid g5" id="kpis" data-area="threads" aria-label="Главные цифры"></section>
 
+    <div data-area="threads" style="display:flex;flex-direction:column;gap:22px">
     <h2 class="section-title" id="what">Что заходит</h2>
     <div class="hero" id="hero"></div>
     <div class="card">
@@ -220,13 +250,42 @@ footer{font-size:12px;color:var(--mut)}
       <div class="card"><div class="hd"><h2>Заходы постов Threads</h2><span class="small mut">средние просмотры</span></div><div class="bars" id="fmt"></div><span class="small mut" id="fmtNote"></span></div>
       <div class="card"><div class="hd"><h2>Направления</h2><span class="small mut">средние просмотры на пост</span></div><div class="vbars" id="dirs"></div><span class="small mut" id="dirNote"></span></div>
     </div>
+    </div>
 
-    <section id="learn" class="card" aria-labelledby="hLearn">
+    <section id="igToday" data-area="ig" class="grid g3" aria-label="Сегодня в Instagram">
+      <div class="card" id="cSync"></div>
+      <div class="card" id="cNight"></div>
+      <div class="card"><span class="lbl">Расписание</span><div class="sched" id="schedIg"></div></div>
+    </section>
+
+    <section id="reels" data-area="ig" style="display:flex;flex-direction:column;gap:22px" aria-labelledby="hReels">
+      <h2 class="section-title" id="hReels">Reels</h2>
+      <div class="grid g5" id="rKpis"></div>
+      <div class="hero" id="rHero"></div>
+      <div class="card">
+        <div class="hd"><h2>Просмотры роликов по дню публикации</h2><div class="legend" id="rLegend"></div></div>
+        <div id="rLine"></div>
+      </div>
+      <div class="grid g2" id="rCompare">
+        <div class="card"><div class="hd"><h2>Ночная смена и ручные ролики</h2><span class="small mut">в среднем на ролик</span></div><div class="vs" id="rVs"></div><span class="small mut" id="rVsNote"></span></div>
+        <div class="card"><div class="hd"><h2>Темы роликов</h2><span class="small mut">средние просмотры</span></div><div class="bars" id="rTopics"></div><span class="small mut" id="rTopicsNote"></span></div>
+      </div>
+      <div class="grid g2" id="rPosts">
+        <div class="card"><div class="hd"><h2>Лучшие ролики</h2><span class="small mut">по просмотрам</span></div><div id="rTop" style="display:flex;flex-direction:column;gap:8px"></div></div>
+        <div class="card"><div class="hd"><h2>Не зашли</h2><span class="small mut">старше 2 дней</span></div><div id="rBottom" style="display:flex;flex-direction:column;gap:8px"></div></div>
+      </div>
+      <div class="card" id="rAll">
+        <div class="hd"><h2>Все ролики</h2><span class="small mut" id="rCount"></span></div>
+        <div class="tablewrap" style="max-height:560px"><table id="rTable"></table></div>
+      </div>
+    </section>
+
+    <section id="learn" data-area="both" class="card" aria-labelledby="hLearn">
       <div class="hd"><h2 id="hLearn" class="num-font" style="font-size:22px">Журнал выводов</h2><span class="small mut" id="learnMeta"></span></div>
       <div class="lessons" id="lessons"></div>
     </section>
 
-    <section id="fails" class="grid g2" aria-label="Провалы и стоп-лист">
+    <section id="fails" data-area="threads" class="grid g2" aria-label="Провалы и стоп-лист">
       <div class="card">
         <div class="hd"><h2>Удалены за 0 комментариев</h2><span class="small mut" id="delMeta"></span></div>
         <div class="bars" id="delKinds"></div>
@@ -238,36 +297,34 @@ footer{font-size:12px;color:var(--mut)}
       </div>
     </section>
 
-    <section id="posts" class="grid g2" aria-label="Лучшие и худшие посты">
+    <section id="posts" data-area="threads" class="grid g2" aria-label="Лучшие и худшие посты">
       <div class="card"><h2>Лучшие посты</h2><div id="top" style="display:flex;flex-direction:column;gap:8px"></div></div>
       <div class="card"><h2>Не зашли</h2><div id="bottom" style="display:flex;flex-direction:column;gap:8px"></div></div>
     </section>
 
-    <section class="grid g2" aria-label="Очередь и сторис">
-      <div class="card" id="queue">
-        <div class="hd"><h2>Очередь Threads</h2><span class="small mut">публикуется равномерно</span></div>
-        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px" id="qCounts"></div>
-        <div id="qList" style="display:flex;flex-direction:column;gap:8px"></div>
-      </div>
-      <div class="card" id="stories">
-        <div class="hd"><h2>Сторис</h2><span class="small mut">средний охват по рубрикам</span></div>
-        <div class="row" id="stKpi" style="gap:24px"></div>
-        <div class="bars" id="stTags"></div>
-        <div class="alert" id="stNote"></div>
-      </div>
+    <section class="card" id="queue" data-area="threads">
+      <div class="hd"><h2>Очередь Threads</h2><span class="small mut">публикуется равномерно</span></div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px" id="qCounts"></div>
+      <div id="qList" style="display:flex;flex-direction:column;gap:8px"></div>
     </section>
 
-    <section id="history" class="card" aria-labelledby="hHist">
+    <section class="card" id="stories" data-area="ig">
+      <div class="hd"><h2>Сторис</h2><span class="small mut">средний охват по рубрикам</span></div>
+      <div class="row" id="stKpi" style="gap:24px"></div>
+      <div class="bars" id="stTags"></div>
+      <div class="alert" id="stNote"></div>
+    </section>
+
+    <section id="history" data-area="both" class="card" aria-labelledby="hHist">
       <div class="hd"><h2 id="hHist">Вся история</h2><span class="small mut" id="hCount"></span></div>
       <div class="row">
         <input id="q" class="search" type="search" placeholder="Поиск по тексту, рубрике, теме" aria-label="Поиск по истории">
-        <select id="fPlat" class="inp" aria-label="Платформа"><option value="">Все платформы</option><option value="threads">Threads</option><option value="ig">Сторис</option></select>
         <select id="fDel" class="inp" aria-label="Статус"><option value="">Все посты</option><option value="live">Живые</option><option value="del">Удалённые</option></select>
       </div>
       <div class="tablewrap" style="max-height:620px"><table id="hist"></table></div>
     </section>
 
-    <section id="trends" class="card" aria-labelledby="hTr">
+    <section id="trends" data-area="threads" class="card" aria-labelledby="hTr">
       <div class="hd"><h2 id="hTr">Поиск по Threads</h2><span class="small mut" id="tprof"></span></div>
       <div class="row">
         <input id="tq" class="search" type="search" placeholder="Запрос, например: грин карта" aria-label="Запрос">
@@ -286,7 +343,7 @@ footer{font-size:12px;color:var(--mut)}
 const ENDPOINT = 'https://script.google.com/macros/s/AKfycbxb8j2Bj9GO_wBpSwGGP6z9xsxTX8thxRUcG_1RUZf6wU_Zp8TLBSEoxB5lL5laygPw/exec';
 const $ = s => document.querySelector(s);
 const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}} };
-let DATA = null, EXTRA = null, ACCT = store.get('acct') || '', DAYS = Number(store.get('days') || 14), sortKey = 'at', sortDir = -1;
+let DATA = null, EXTRA = null, AREA = store.get('area')==='ig' ? 'ig' : 'threads', ACCT = '', DAYS = Number(store.get('days') || 14), sortKey = 'at', sortDir = -1;
 
 const fmtNum = n => Math.round(n||0).toLocaleString('ru-RU');
 const fmtDate = s => s ? new Date(s).toLocaleString('ru-RU',{timeZone:'America/Los_Angeles',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '';
@@ -297,13 +354,19 @@ const groupBy = (recs, fn) => { const g={}; recs.forEach(r=>{ const k=fn(r)||'�
 const FORMAT_RU = {question:'Вопрос',myth:'Миф и правда',urgent:'Срочно',irony:'Ирония',opinion:'Мнение',tip:'Совет',news:'Новость',list:'Список',story:'История',ask_me:'Спросите меня',numbers:'Цифры',quote:'Цитата',offer:'Реклама'};
 const KIND_RU = {bait:'Кликбейт',news:'Новости',expert:'Экспертные',release:'Релизы',service:'Сервисы',ad:'Реклама'};
 const DIR_RU = {USA:'Жизнь в США',IMM:'Иммиграция',PI:'PI',FUT:'ФЬЮЧЕ'};
+const ACCTS = { threads:[['','Все'],['imm','Личный @pabeloglazov'],['future','ФЬЮЧЕ']], ig:[['','Все'],['imm','@pabeloglazov'],['pi','@pabeloglazov_injury'],['future','ФЬЮЧЕ']] };
+function pickAcct(){ const v = store.get('acct_'+AREA) || ''; ACCT = ACCTS[AREA].some(a=>a[0]===v) ? v : ''; }
+pickAcct();
+const RSRC = {night:'Ночная смена', manual:'Ручные'};
+const TOPIC_RU = {ASYLUM:'Убежище',ICE:'ICE и задержания',BIA:'Решения BIA',EOIR:'Иммиграционный суд',GREENCARD:'Грин-карта',OTHER:'Другое',WORK:'Работа',VISA:'Визы',CITIZENSHIP:'Гражданство'};
 const views = r => { const m=r.metrics||{}; return r.views!=null ? r.views : (m.views!=null ? m.views : (m.reach||0)); };
 
 /* ---------- account filters ---------- */
 function acctOf(r){ if(r.account==='future') return 'future'; if(r.platform==='ig') return r.account==='pi'?'pi':'imm'; return 'imm'; }
-const passAcct = r => !ACCT || acctOf(r)===ACCT;
+const passAcct = r => (AREA==='ig' ? r.platform==='ig' : r.platform==='threads') && (!ACCT || acctOf(r)===ACCT);
 const passQueue = q => !ACCT || (ACCT==='future' ? q.account==='future' : ACCT==='imm' ? q.account!=='future' : false);
 const lessonScope = () => ACCT==='future' ? ['future'] : ACCT ? ['pavel'] : ['pavel','future'];
+const lessonAreas = () => AREA==='ig' ? ['reels','stories'] : ['threads','feed'];
 
 /* ---------- data ---------- */
 async function post(body){
@@ -329,16 +392,23 @@ function loadCache(){ if(!store.get('readKey')) return; try{ const c = JSON.pars
 
 /* ---------- render ---------- */
 function render(){
-  document.querySelectorAll('#acct button').forEach(b=>b.classList.toggle('on', b.dataset.a===ACCT));
+  document.querySelectorAll('#area button').forEach(b=>{ const on = b.dataset.ar===AREA; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  $('#acct').innerHTML = ACCTS[AREA].map(([k,t])=>`<button data-a="${k}" class="${k===ACCT?'on':''}">${t}</button>`).join('');
+  document.querySelectorAll('#acct button').forEach(b => b.onclick = () => { ACCT = b.dataset.a; store.set('acct_'+AREA, ACCT); render(); });
   document.querySelectorAll('#period button').forEach(b=>b.classList.toggle('on', Number(b.dataset.d)===DAYS));
+  document.querySelectorAll('[data-area]').forEach(el => el.hidden = !(el.dataset.area==='both' || el.dataset.area===AREA));
   const now = new Date();
   $('#subtitle').textContent = now.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'}) + ' · последние ' + DAYS + ' дней';
   const R = DATA.records.filter(passAcct);
-  const th = R.filter(r=>r.platform==='threads'), ig = R.filter(r=>r.platform==='ig');
-  renderHealth(); renderLimit(); renderPrune(); renderSchedule();
-  renderKpis(R, th, ig); renderHero(th); renderLine(R); renderFormats(th); renderDirs(R);
-  renderLessons(); renderFails(th); renderPosts(R); renderQueue(); renderStories(ig);
-  renderHist(); renderChips();
+  renderHealth(); renderSchedule();
+  if(AREA==='threads'){
+    renderLimit(); renderPrune(); renderKpis(R); renderHero(R); renderLine(R); renderFormats(R); renderDirs(R);
+    renderFails(R); renderPosts(R); renderQueue(); renderChips();
+  } else {
+    renderIgToday(); renderReels(); renderStories(R);
+  }
+  renderLessons(); renderHist();
+  $('#hHist').textContent = AREA==='ig' ? 'История сторис' : 'Вся история Threads';
   const il = DATA.insights_last;
   $('#meta').textContent = 'Данные: ' + fmtDate(DATA.generated) + ' PT' + (il ? ' · статистика обновлена ' + fmtDate(il.at) + ' (' + il.updated + ' постов)' : '');
 }
@@ -352,7 +422,8 @@ function renderHealth(){
   $('#health').innerHTML = '<b>Состояние системы</b>' +
     row(fresh, fresh ? 'Статистика: свежая' : 'Статистика: давно не обновлялась') +
     row(!!EXTRA && !EXTRA.auto_prune_off, EXTRA ? (EXTRA.auto_prune_off ? 'Авточистка выключена' : 'Авточистка включена') : 'Чистка: нет данных') +
-    row(!err, err ? 'Чистка: есть ошибки' : 'Чистка: без ошибок');
+    row(!err, err ? 'Чистка: есть ошибки' : 'Чистка: без ошибок') +
+    (()=>{ const rl = EXTRA && EXTRA.reels_last; const ok = rl && rl.at && (Date.now()-new Date(rl.at)) < 8*3600000 && !(rl.errors||[]).length; return row(!!ok, ok ? 'Reels: статистика свежая' : (rl && rl.at ? 'Reels: давно не обновлялись или ошибки' : 'Reels: нет данных')); })();
 }
 
 function dayKey(d, tz){ return new Date(d).toLocaleDateString('en-CA',{timeZone:tz}); }
@@ -400,31 +471,34 @@ function renderPrune(){
 }
 
 const SCHEDULE = [
-  ['5:37','Сторис иммиграции + посты Threads','var(--accent)',['','imm','pi']],
-  ['5:53','Сторис PI + посты Threads','var(--accent2)',['','imm','pi']],
-  ['6:00','Чистка личного Threads','var(--mut)',['','imm']],
-  ['10:17','Анализ ленты, журнал, стоп-лист, посты','var(--warn)',['','imm']],
-  ['21:00','Чистка Threads ФЬЮЧЕ (8:00 МСК)','var(--mut)',['','future']],
-  ['22:13','Сторис ФЬЮЧЕ','var(--purple)',['','future']],
-  ['23:07','Threads ФЬЮЧЕ, стоп-лист','var(--purple)',['','future']],
-  ['Вс 19:41','Разбор недели: личный','var(--ink2)',['','imm','pi']],
-  ['Вс 20:23','Разбор недели: ФЬЮЧЕ','var(--ink2)',['','future']]
+  ['5:37','Сторис иммиграции + посты Threads','var(--accent)',['','imm','pi'],'both'],
+  ['5:53','Сторис PI + посты Threads','var(--accent2)',['','imm','pi'],'both'],
+  ['6:00','Чистка личного Threads','var(--mut)',['','imm'],'threads'],
+  ['10:17','Анализ ленты, журнал, стоп-лист, посты','var(--warn)',['','imm'],'threads'],
+  ['21:00','Чистка Threads ФЬЮЧЕ (8:00 МСК)','var(--mut)',['','future'],'threads'],
+  ['21:47','Разбор Reels и выводы для ночной смены','var(--good)',['','imm','pi','future'],'ig'],
+  ['22:13','Сторис ФЬЮЧЕ','var(--purple)',['','future'],'ig'],
+  ['23:07','Threads ФЬЮЧЕ, стоп-лист','var(--purple)',['','future'],'threads'],
+  ['Ночь','Ночная смена: ролик в @pabeloglazov','var(--accent)',['','imm'],'ig'],
+  ['Вс 19:41','Разбор недели: личный','var(--ink2)',['','imm','pi'],'both'],
+  ['Вс 20:23','Разбор недели: ФЬЮЧЕ','var(--ink2)',['','future'],'both']
 ];
 function renderSchedule(){
-  $('#sched').innerHTML = SCHEDULE.filter(s=>s[3].includes(ACCT)).map(s=>`<div><b>${s[0]}</b><span class="dot" style="background:${s[2]}"></span><span style="color:var(--ink2)">${esc(s[1])}</span></div>`).join('') + '<span class="small mut">Время по Калифорнии</span>';
+  const el = AREA==='ig' ? $('#schedIg') : $('#sched');
+  el.innerHTML = SCHEDULE.filter(s=>s[3].includes(ACCT) && (s[4]==='both' || s[4]===AREA)).map(s=>`<div><b>${s[0]}</b><span class="dot" style="background:${s[2]}"></span><span style="color:var(--ink2)">${esc(s[1])}</span></div>`).join('') + '<span class="small mut">Время по Калифорнии' + (AREA==='ig' ? ', статистика Reels собирается каждые 6 часов' : '') + '</span>';
 }
 
-function renderKpis(R, th, ig){
+function renderKpis(th){
   const thV = th.reduce((s,r)=>s+views(r),0);
   const rep = th.reduce((s,r)=>s+((r.metrics||{}).replies||0),0);
-  const igV = ig.reduce((s,r)=>s+views(r),0);
+  const lk = th.reduce((s,r)=>s+((r.metrics||{}).likes||0),0);
   const dels = th.filter(r=>r.deleted_at).length;
   const k = [
-    ['Публикаций', fmtNum(R.length), th.length+' Threads · '+ig.length+' сторис'],
-    ['Просмотры Threads', fmtNum(thV), 'в среднем '+fmtNum(thV/Math.max(1,th.length))+' на пост'],
-    ['Ответы в Threads', fmtNum(rep), 'в среднем '+(rep/Math.max(1,th.length)).toFixed(1)+' на пост'],
-    ['Охват сторис', fmtNum(igV), 'в среднем '+fmtNum(igV/Math.max(1,ig.length))+' на кадр'],
-    ['Удалено чисткой', fmtNum(dels), th.length ? Math.round(dels/th.length*100)+'% постов Threads' : '—']
+    ['Постов', fmtNum(th.length), 'за ' + DAYS + ' дней'],
+    ['Просмотры', fmtNum(thV), 'в среднем '+fmtNum(thV/Math.max(1,th.length))+' на пост'],
+    ['Ответы', fmtNum(rep), 'в среднем '+(rep/Math.max(1,th.length)).toFixed(1)+' на пост'],
+    ['Лайки', fmtNum(lk), 'в среднем '+(lk/Math.max(1,th.length)).toFixed(1)+' на пост'],
+    ['Удалено чисткой', fmtNum(dels), th.length ? Math.round(dels/th.length*100)+'% постов' : '—']
   ];
   $('#kpis').innerHTML = k.map(([a,b,c])=>`<div class="card kpi"><span class="lbl">${a}</span><span class="v">${b}</span><span class="s">${c}</span></div>`).join('');
 }
@@ -446,11 +520,11 @@ function renderLine(R){
   const by = {};
   R.forEach(r=>{ const d = dayKey(r.at,'America/Los_Angeles'); by[d] = by[d] || {th:0, ig:0, n:0}; by[d].n++; if(r.platform==='threads') by[d].th += views(r); else by[d].ig += views(r); });
   const days = Object.keys(by).sort();
-  const series = [['th','Просмотры Threads',css('--accent')],['ig','Охват сторис',css('--warn')]];
+  const series = [['th','Просмотры Threads',css('--accent')]];
   $('#lineLegend').innerHTML = series.map(s=>`<span><i style="background:${s[2]}"></i>${s[1]}</span>`).join('');
   if(days.length < 2){ $('#line').innerHTML = '<div class="empty">Нужно хотя бы два дня данных.</div>'; return; }
   const W = 1000, H = 220, pl = 48, pr = 12, pt = 12, pb = 28;
-  const max = Math.max(1, ...days.map(d=>Math.max(by[d].th, by[d].ig)));
+  const max = Math.max(1, ...days.map(d=>by[d].th));
   const x = i => pl + i*(W-pl-pr)/(days.length-1), y = v => pt + (H-pt-pb)*(1-v/max);
   const grid = [0,.25,.5,.75,1].map(f=>`<line x1="${pl}" x2="${W-pr}" y1="${y(max*f)}" y2="${y(max*f)}" stroke="${css('--line')}"/><text x="${pl-8}" y="${y(max*f)+4}" text-anchor="end" font-size="11" fill="${css('--mut')}">${fmtNum(max*f)}</text>`).join('');
   const step = Math.ceil(days.length/8);
@@ -483,13 +557,13 @@ function renderDirs(R){
 
 function renderLessons(){
   if(!EXTRA){ $('#lessons').innerHTML = '<div class="empty">Журнал недоступен.</div>'; $('#learnMeta').textContent=''; return; }
-  const AREA = {threads:['Threads',''],feed:['Лента',' p'],stories:['Сторис',' w']};
+  const AR = {threads:['Threads',''],feed:['Лента',' p'],stories:['Сторис',' w'],reels:['Reels',' g']};
   let all = [];
-  lessonScope().forEach(sc => (EXTRA.lessons[sc]||[]).forEach(l => all.push({...l, sc})));
-  const order = {threads:0, feed:1, stories:2};
+  lessonScope().forEach(sc => (EXTRA.lessons[sc]||[]).forEach(l => { if(lessonAreas().includes(l.area)) all.push({...l, sc}); }));
+  const order = {threads:0, feed:1, reels:2, stories:3};
   all.sort((a,b)=>(order[a.area]??9)-(order[b.area]??9));
-  $('#learnMeta').textContent = all.length + ' правил · обновляется каждый день, разбор по воскресеньям';
-  $('#lessons').innerHTML = all.length ? all.map(l=>{ const a = AREA[l.area] || [l.area,' p']; return `<div class="lesson"><span class="chip${a[1]}">${esc(a[0])}${lessonScope().length>1?' · '+(l.sc==='future'?'ФЬЮЧЕ':'личный'):''}</span><span class="r">${esc(l.rule)}</span><span class="e">${esc(l.evidence||'')}</span></div>`; }).join('') : '<div class="empty">Правил пока нет: журнал заполнится после первых запусков.</div>';
+  $('#learnMeta').textContent = all.length + ' правил · ' + (AREA==='ig' ? 'Reels разбираются каждый вечер, их читает ночная смена' : 'обновляется каждый день, разбор по воскресеньям');
+  $('#lessons').innerHTML = all.length ? all.map(l=>{ const a = AR[l.area] || [l.area,' p']; return `<div class="lesson"><span class="chip${a[1]}">${esc(a[0])}${lessonScope().length>1?' · '+(l.sc==='future'?'ФЬЮЧЕ':'личный'):''}</span><span class="r">${esc(l.rule)}</span><span class="e">${esc(l.evidence||'')}</span></div>`; }).join('') : '<div class="empty">Правил пока нет: журнал заполнится после первых запусков.</div>';
 }
 
 function renderFails(th){
@@ -545,13 +619,139 @@ function rowHtml(r){
 }
 function renderHist(){
   if(!DATA) return;
-  const q = $('#q').value.toLowerCase(), fp = $('#fPlat').value, fd = $('#fDel').value;
-  let rows = DATA.records.filter(r=>passAcct(r) && (!fp||r.platform===fp) && (!fd||(fd==='del'?!!r.deleted_at:!r.deleted_at)) && (!q||((r.title||'')+(r.text||'')+(r.tag||'')+(r.dir||'')).toLowerCase().includes(q)));
+  const q = $('#q').value.toLowerCase(), fd = $('#fDel').value;
+  let rows = DATA.records.filter(r=>passAcct(r) && (!fd||(fd==='del'?!!r.deleted_at:!r.deleted_at)) && (!q||((r.title||'')+(r.text||'')+(r.tag||'')+(r.dir||'')).toLowerCase().includes(q)));
   const val = (r,k) => k==='at' ? new Date(r.at).getTime() : k==='views' ? views(r) : (k in r ? r[k] : (r.metrics||{})[k]||0);
   rows.sort((a,b)=>{ const va=val(a,sortKey), vb=val(b,sortKey); return (va>vb?1:va<vb?-1:0)*sortDir; });
   $('#hCount').textContent = rows.length + ' записей';
   $('#hist').innerHTML = '<thead><tr>'+COLS.map(c=>`<th data-k="${c[0]}" scope="col">${c[1]}${sortKey===c[0]?(sortDir>0?' ▲':' ▼'):''}</th>`).join('')+'</tr></thead><tbody>'+(rows.length?rows.slice(0,400).map(rowHtml).join(''):'<tr><td colspan="9" class="mut">Ничего не найдено</td></tr>')+'</tbody>';
   document.querySelectorAll('#hist th').forEach(th=>th.onclick=()=>{ const k=th.dataset.k; sortDir = sortKey===k ? -sortDir : -1; sortKey=k; renderHist(); });
+}
+
+/* ---------- Instagram: Reels ---------- */
+const rWatch = r => r.avg_watch_ms!=null ? r.avg_watch_ms/1000 : (r.avg_watch_s||0);
+const rEng = r => r.eng_rate!=null ? Number(r.eng_rate) : (r.views ? ((r.likes||0)+(r.comments||0)*3+(r.shares||0)*4+(r.saved||0)*4)/r.views*100 : 0);
+const rMeasured = r => !!r.metrics_at && r.views!=null;
+const ACC_RU = {imm:'@pabeloglazov', pi:'@pabeloglazov_injury', future:'ФЬЮЧЕ'};
+function reelsList(){
+  const L = (EXTRA && EXTRA.reels) || [], since = Date.now() - DAYS*864e5;
+  return L.filter(r => (!ACCT || r.account===ACCT) && new Date(r.at).getTime() >= since);
+}
+const fx = (n,d=1) => (Math.round((n||0)*10**d)/10**d).toLocaleString('ru-RU');
+function renderIgToday(){
+  const rl = EXTRA && EXTRA.reels_last;
+  let h = '<span class="lbl">Сбор статистики Reels</span>';
+  if(!rl || !rl.at) h += '<div class="empty">Статистика роликов ещё не собиралась.</div>';
+  else h += `<div style="display:flex;align-items:baseline;gap:8px"><span class="big">${fmtNum(rl.total||rl.seen||0)}</span><span class="mut">роликов отслеживается</span></div>
+    <div class="sync"><span>Последний сбор: ${fmtDate(rl.at)} PT</span><span>Обновлено метрик: ${fmtNum(rl.updated||0)}</span>${(rl.errors||[]).length?`<span class="alert">Ошибки: ${esc((rl.errors||[]).slice(0,2).map(e=>e.error||e).join('; '))}</span>`:'<span style="color:var(--good)">Без ошибок</span>'}</div>`;
+  $('#cSync').innerHTML = h;
+  const all = ((EXTRA && EXTRA.reels) || []).filter(r=>r.account==='imm' && r.source==='night').sort((a,b)=>new Date(b.at)-new Date(a.at));
+  const last = all[0];
+  let n = '<span class="lbl">Ночная смена</span>';
+  if(ACCT && ACCT!=='imm') n += '<div class="empty">Ночная смена публикует только в @pabeloglazov.</div>';
+  else if(!last) n += '<div class="empty">Роликов ночной смены пока нет.</div>';
+  else { const wk = all.filter(r=>Date.now()-new Date(r.at) < 7*864e5).length;
+    n += `<div style="display:flex;align-items:baseline;gap:8px"><span class="big">${wk}</span><span class="mut">роликов за 7 дней</span></div>
+      <div class="sync"><span>Последний: ${fmtDate(last.at)}${last.permalink?` · <a href="${esc(last.permalink)}" target="_blank" rel="noopener">открыть</a>`:''}</span><span style="color:var(--ink)">${esc((last.hook||last.caption||'').split('\n')[0].slice(0,110))}</span>${rMeasured(last)?`<span>${fmtNum(last.views)} просмотров · досмотр ${fx(rWatch(last))} с</span>`:''}<span class="small mut">Перед каждым сценарием читает выводы по Reels</span></div>`; }
+  $('#cNight').innerHTML = n;
+}
+function reelCard(r, bad){
+  const cap = (r.hook || r.caption || '').split('\n')[0].slice(0,170);
+  const img = r.thumb ? `<img class="th" src="${esc(r.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : '<div class="th"></div>';
+  const meta = [RSRC[r.source]||'', !ACCT ? ACC_RU[r.account] : '', r.format && r.format!=='—' ? (TOPIC_RU[r.format]||r.format) : '', fmtDate(r.at)].filter(Boolean).map(esc).join(' · ');
+  return `<div class="reel${bad?' bad':''}">${img}<div style="min-width:0"><div class="tx">${esc(cap)||'<span class="mut">без описания</span>'}</div>
+    <div class="nums"><span><b>${fmtNum(r.views)}</b> просм.</span><span><b>${fx(rWatch(r))} с</b> досмотр</span><span><b>${fx(rEng(r))}%</b> вовл.</span><span>${fmtNum(r.shares)} репостов · ${fmtNum(r.saved)} сохр.</span></div>
+    <div class="mt">${meta}${r.permalink?` · <a href="${esc(r.permalink)}" target="_blank" rel="noopener">Открыть</a>`:''}</div></div></div>`;
+}
+let rSortKey = 'views', rSortDir = -1;
+function renderReels(){
+  const L = reelsList(), M = L.filter(rMeasured);
+  if(!EXTRA || !EXTRA.reels){
+    ['#rKpis','#rLine','#rVs','#rTopics','#rTop','#rBottom'].forEach(id=>$(id).innerHTML='');
+    $('#rHero').innerHTML = '<div class="l"><span class="t">Данные Reels недоступны</span><span class="s">Скрипт не отдал статистику роликов. Обновите страницу позже.</span></div>';
+    $('#rTable').innerHTML=''; $('#rCount').textContent=''; return;
+  }
+  const sum = (a,f) => a.reduce((s,r)=>s+(f(r)||0),0);
+  const night = L.filter(r=>r.source==='night').length;
+  const k = [
+    ['Роликов', fmtNum(L.length), night ? `${night} ночная смена · ${L.length-night} ручных` : `за ${DAYS} дней`],
+    ['Просмотры', fmtNum(sum(M,r=>r.views)), 'в среднем ' + fmtNum(sum(M,r=>r.views)/Math.max(1,M.length)) + ' на ролик'],
+    ['Средний досмотр', fx(avg(M.map(rWatch))) + ' с', 'сколько секунд смотрят ролик'],
+    ['Вовлечённость', fx(avg(M.map(rEng))) + '%', 'лайки, комменты, репосты, сохранения'],
+    ['Репосты и сохранения', fmtNum(sum(M,r=>r.shares)) + ' / ' + fmtNum(sum(M,r=>r.saved)), 'главные сигналы для охвата']
+  ];
+  $('#rKpis').innerHTML = k.map(([a,b,c])=>`<div class="card kpi"><span class="lbl">${a}</span><span class="v">${b}</span><span class="s">${c}</span></div>`).join('');
+
+  // hero: night vs manual
+  const g = groupBy(M, r=>r.source||'manual');
+  const rows = Object.entries(g).map(([kk,v])=>[kk, avg(v.map(r=>r.views)), v.length, avg(v.map(rWatch)), avg(v.map(rEng))]).sort((a,b)=>b[1]-a[1]);
+  const mx = Math.max(1, ...rows.map(r=>r[1]));
+  const gn = g.night ? avg(g.night.map(r=>r.views)) : 0, gm = g.manual ? avg(g.manual.map(r=>r.views)) : 0;
+  let title, sub;
+  if(gn && gm){ const ratio = gm/gn; title = ratio >= 1.2 ? `Ночная смена набирает в ${fx(ratio)} раза меньше ручных роликов` : (ratio <= 0.83 ? `Ночная смена обгоняет ручные ролики в ${fx(1/ratio)} раза` : 'Ночная смена догнала ручные ролики'); sub = 'Каждый вечер система разбирает ролики и пишет выводы, а ночная смена учитывает их в следующих сценариях. Разрыв должен сокращаться.'; }
+  else if(M.length){ title = `В среднем ${fmtNum(avg(M.map(r=>r.views)))} просмотров на ролик`; sub = 'Выводы по роликам обновляются каждый вечер.'; }
+  else { title = 'Пока нет роликов со статистикой'; sub = 'Статистика собирается каждые 6 часов.'; }
+  const col = {night:'var(--accent)', manual:'var(--warn)'};
+  $('#rHero').innerHTML = `<div class="l"><span class="small" style="color:var(--hero-mut)">Reels: главное</span><span class="t">${esc(title)}</span><span class="s">${esc(sub)}</span></div>
+    <div class="r">${rows.map(([kk,v,n,w,e])=>`<div class="hk"><div class="top"><span style="font-weight:600">${esc(RSRC[kk]||kk)}</span><span>${fmtNum(v)} просмотров · досмотр ${fx(w)} с · вовл. ${fx(e)}% · ${n} роликов</span></div><div class="tr"><div style="width:${Math.max(2,v/mx*100).toFixed(1)}%;background:${col[kk]||'var(--accent2)'}"></div></div></div>`).join('')}</div>`;
+
+  // line by day
+  const by = {};
+  M.forEach(r=>{ const d = dayKey(r.at,'America/Los_Angeles'); by[d] = by[d] || {night:0, manual:0}; by[d][r.source==='night'?'night':'manual'] += r.views||0; });
+  const days = Object.keys(by).sort();
+  const series = [['manual','Ручные',css('--warn')],['night','Ночная смена',css('--accent')]].filter(sr=>M.some(r=>(r.source==='night'?'night':'manual')===sr[0]));
+  $('#rLegend').innerHTML = series.map(sr=>`<span><i style="background:${sr[2]}"></i>${sr[1]}</span>`).join('');
+  if(days.length < 2) $('#rLine').innerHTML = '<div class="empty">Нужно хотя бы два дня с роликами.</div>';
+  else {
+    const W = 1000, H = 220, pl = 48, pr = 12, pt = 12, pb = 28;
+    const max = Math.max(1, ...days.map(d=>Math.max(by[d].night, by[d].manual)));
+    const x = i => pl + i*(W-pl-pr)/(days.length-1), y = v => pt + (H-pt-pb)*(1-v/max);
+    const grid = [0,.25,.5,.75,1].map(f=>`<line x1="${pl}" x2="${W-pr}" y1="${y(max*f)}" y2="${y(max*f)}" stroke="${css('--line')}"/><text x="${pl-8}" y="${y(max*f)+4}" text-anchor="end" font-size="11" fill="${css('--mut')}">${fmtNum(max*f)}</text>`).join('');
+    const step = Math.ceil(days.length/8);
+    const xl = days.map((d,i)=> i%step===0 || i===days.length-1 ? `<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="11" fill="${css('--mut')}">${d.slice(8)}.${d.slice(5,7)}</text>` : '').join('');
+    const paths = series.map(([kk,nm,c])=>`<path d="${days.map((d,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(by[d][kk]).toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/>` + days.map((d,i)=>`<circle cx="${x(i)}" cy="${y(by[d][kk])}" r="3" fill="${c}"><title>${d} · ${nm}: ${fmtNum(by[d][kk])}</title></circle>`).join('')).join('');
+    $('#rLine').innerHTML = `<svg class="line" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Просмотры роликов по дням">${grid}${xl}${paths}</svg>`;
+  }
+
+  // vs cards
+  if(!rows.length){ $('#rVs').innerHTML = '<div class="empty">Пока нет данных.</div>'; $('#rVsNote').textContent=''; }
+  else {
+    const best = rows[0][0];
+    $('#rVs').innerHTML = ['manual','night'].filter(kk=>g[kk]).map(kk=>{ const v=g[kk];
+      return `<div class="c${kk===best && rows.length>1?' win':''}"><h3><span>${RSRC[kk]}</span><span class="small mut">${v.length} роликов</span></h3>
+        <div class="m"><span>Просмотры</span><b>${fmtNum(avg(v.map(r=>r.views)))}</b></div>
+        <div class="m"><span>Досмотр</span><b>${fx(avg(v.map(rWatch)))} с</b></div>
+        <div class="m"><span>Вовлечённость</span><b>${fx(avg(v.map(rEng)))}%</b></div>
+        <div class="m"><span>Репосты</span><b>${fx(avg(v.map(r=>r.shares||0)))}</b></div>
+        <div class="m"><span>Сохранения</span><b>${fx(avg(v.map(r=>r.saved||0)))}</b></div></div>`; }).join('');
+    $('#rVsNote').textContent = rows.length>1 ? '' : (ACCT && ACCT!=='imm' ? 'Ночная смена публикует только в @pabeloglazov.' : '');
+  }
+
+  // topics
+  const T = groupBy(M.filter(r=>r.format && r.format!=='—'), r=>r.format);
+  const te = Object.entries(T).map(([kk,v])=>[TOPIC_RU[kk]||kk, avg(v.map(r=>r.views)), v.length]).sort((a,b)=>b[1]-a[1]);
+  if(!te.length){ $('#rTopics').innerHTML = '<div class="empty">Темы размечены только у роликов ночной смены.</div>'; $('#rTopicsNote').textContent=''; }
+  else { $('#rTopics').innerHTML = barRows(te, te[0][1], i => i===0 ? 'var(--accent)' : 'var(--accent2)');
+    $('#rTopicsNote').textContent = (te.length>1 ? `Лучше всего: ${te[0][0]} (${te[0][2]} роликов), слабее всего: ${te[te.length-1][0]} (${te[te.length-1][2]}). ` : '') + 'Темы ночной смены.'; }
+
+  // top / bottom
+  const sorted = M.slice().sort((a,b)=>(b.views||0)-(a.views||0));
+  $('#rTop').innerHTML = sorted.length ? sorted.slice(0,5).map(r=>reelCard(r,false)).join('') : '<div class="empty">Пока нет данных.</div>';
+  const old = sorted.filter(r=>Date.now()-new Date(r.at) > 2*864e5);
+  $('#rBottom').innerHTML = old.length > 5 ? old.slice(-5).reverse().map(r=>reelCard(r,true)).join('') : '<div class="empty">Мало роликов старше 2 дней.</div>';
+
+  renderReelTable(L);
+}
+const RCOLS = [['at','Дата'],['source','Кто'],['format','Тема'],['caption','Ролик'],['views','Просмотры'],['watch','Досмотр, с'],['eng','Вовл., %'],['shares','Репосты'],['saved','Сохр.']];
+function renderReelTable(L){
+  const val = (r,k) => k==='at' ? new Date(r.at).getTime() : k==='watch' ? rWatch(r) : k==='eng' ? rEng(r) : (r[k]==null ? -1 : r[k]);
+  const rows = L.slice().sort((a,b)=>{ const va=val(a,rSortKey), vb=val(b,rSortKey); return (va>vb?1:va<vb?-1:0)*rSortDir; });
+  $('#rCount').textContent = rows.length + ' роликов за ' + DAYS + ' дней';
+  $('#rTable').innerHTML = '<thead><tr>' + RCOLS.map(c=>`<th data-k="${c[0]}" scope="col">${c[1]}${rSortKey===c[0]?(rSortDir>0?' ▲':' ▼'):''}</th>`).join('') + '</tr></thead><tbody>' +
+    (rows.length ? rows.slice(0,300).map(r=>{ const m = rMeasured(r); const cap = (r.hook||r.caption||'').split('\n')[0].slice(0,140);
+      return `<tr><td class="n">${fmtDate(r.at)}</td><td><span class="tag${r.source==='night'?' IMM':''}">${esc(RSRC[r.source]||'Ручные')}</span>${!ACCT?`<div class="small mut" style="margin-top:4px">${esc(ACC_RU[r.account]||'')}</div>`:''}</td><td>${r.format && r.format!=='—' ? esc(TOPIC_RU[r.format]||r.format) : ''}</td><td class="txt">${r.permalink?`<a href="${esc(r.permalink)}" target="_blank" rel="noopener">${esc(cap)||'без описания'}</a>`:esc(cap)}</td><td class="n"><b>${m?fmtNum(r.views):'—'}</b></td><td class="n">${m?fx(rWatch(r)):'—'}</td><td class="n">${m?fx(rEng(r)):'—'}</td><td class="n">${m?fmtNum(r.shares):'—'}</td><td class="n">${m?fmtNum(r.saved):'—'}</td></tr>`; }).join('')
+    : '<tr><td colspan="9" class="mut">Роликов за этот период нет</td></tr>') + '</tbody>';
+  document.querySelectorAll('#rTable th').forEach(th=>th.onclick=()=>{ const k=th.dataset.k; rSortDir = rSortKey===k ? -rSortDir : -1; rSortKey=k; renderReelTable(reelsList()); });
 }
 
 /* ---------- Threads search ---------- */
@@ -586,9 +786,9 @@ paintThemeBtn();
 $('#save').onclick = () => { store.set('readKey', $('#key').value.trim()); $('#err').textContent=''; load(); };
 $('#key').addEventListener('keydown', e => { if(e.key==='Enter') $('#save').click(); });
 $('#reload').onclick = load;
-document.querySelectorAll('#acct button').forEach(b => b.onclick = () => { ACCT = b.dataset.a; store.set('acct', ACCT); if(DATA) render(); });
+document.querySelectorAll('#area button').forEach(b => b.onclick = () => { AREA = b.dataset.ar; store.set('area', AREA); pickAcct(); if(DATA){ render(); window.scrollTo({top:0}); } });
 document.querySelectorAll('#period button').forEach(b => b.onclick = () => { DAYS = Number(b.dataset.d); store.set('days', DAYS); load(); });
-$('#q').addEventListener('input', renderHist); $('#fPlat').onchange = renderHist; $('#fDel').onchange = renderHist;
+$('#q').addEventListener('input', renderHist); $('#fDel').onchange = renderHist;
 $('#tgo').onclick = () => tsearch(); $('#tq').addEventListener('keydown', e => { if(e.key==='Enter') tsearch(); });
 document.querySelector('a[href="#trends"]').addEventListener('click', loadProfile);
 loadCache(); load(); setTimeout(loadProfile, 1500);
