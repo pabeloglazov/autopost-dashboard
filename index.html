@@ -157,7 +157,7 @@ footer{font-size:12px;color:var(--mut)}
 const ENDPOINT = 'https://script.google.com/macros/s/AKfycbxb8j2Bj9GO_wBpSwGGP6z9xsxTX8thxRUcG_1RUZf6wU_Zp8TLBSEoxB5lL5laygPw/exec';
 const $ = s => document.querySelector(s);
 const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}} };
-const S = { screen: store.get('screen') || 'ig', days: Number(store.get('days2') || 30), thAcc: store.get('thAcc') || 'pavel', igAcc: store.get('igAcc') || 'imm', jrScope: 'pavel', jrArea: 'all', postTab: 'top', reelTab: 'top', more: 6, compGroup: '', compMore: 12, group: 'imm' };
+const S = { screen: store.get('screen') || 'ig', days: Number(store.get('days2') || 30), thAcc: store.get('thAcc') || 'pavel', igAcc: store.get('igAcc') || 'imm', jrScope: 'pavel', jrArea: 'all', postTab: 'top', reelTab: 'top', more: 6, compGroup: '', compMore: 12, bPlat: '', bScope: 'pavel', bMore: 9, group: 'imm' };
 let DATA = null, EXTRA = null;
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num = n => Math.round(n||0).toLocaleString('ru-RU');
@@ -405,6 +405,25 @@ function scrInstagram(){
     <div style="flex:2 1 380px;min-width:0;display:flex;flex-direction:column;gap:10px"><span style="font-size:13px;color:var(--ink2)">Самые частые рубрики</span><div class="bars">${tags.length?barRows(tags.map(t=>({k:t.k,n:t.n,v:t.v})),()=> 'var(--warn)'):'<div class="empty">Нет сторис со статистикой.</div>'}</div></div></section>`;
 }
 
+
+function benchSection(){
+  const B=((EXTRA&&EXTRA.bench)||[]).filter(b=>b.scope===S.bScope && (!S.bPlat||b.platform===S.bPlat));
+  const score=b=>(b.replies||0)*3+(b.reposts||0)*4+(b.shares||0)*4+(b.likes||0)+(b.views||0)/100;
+  const sorted=B.slice().sort((a,b)=>score(b)-score(a)), shown=sorted.slice(0,S.bMore);
+  const m=(v,l)=>v?`<span><b>${num(v)}</b> ${l}</span>`:'';
+  return `<section class="card"><div class="hd"><div><h2>Бенчмарки из лент</h2><div class="sub" style="margin-top:4px">Посты и ролики, которые система нашла в лентах Threads и Instagram в вашем Chrome, за 30 дней</div></div>
+    <div class="ctr">${segBtns([['pavel','Личный'],['future','ФЬЮЧЕ']],S.bScope,'bScope','soft')}${segBtns([['','Все'],['threads','Threads'],['reels','Reels']],S.bPlat,'bPlat','soft')}</div></div>
+    ${shown.length?`<div class="posts">${shown.map(b=>`<a class="post" href="${esc(b.url)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">
+      <div class="tags"><span class="tag">${b.platform==='reels'?'Reels':'Threads'}</span>${b.author?`<span class="tag">@${esc(b.author.replace(/^@/,''))}</span>`:''}${b.hook?`<span class="tag">${esc(FMT[b.hook]||b.hook)}</span>`:''}<span class="tag">${esc(dte(b.first_at||b.at))}</span></div>
+      <span class="tx">${esc(b.text||'')}</span>
+      <div class="m">${m(b.views,'просм.')}${m(b.likes,'лайков')}${m(b.replies,'ответов')}${m(b.reposts,'репостов')}${m(b.shares,'пересылок')}</div>
+      ${b.why?`<span class="sub" style="line-height:1.4"><b style="color:var(--ink)">Почему зашло:</b> ${esc(b.why)}</span>`:''}
+      ${b.idea?`<span class="sub" style="line-height:1.4;color:var(--ink2)"><b style="color:var(--ink)">Как взять себе:</b> ${esc(b.idea)}</span>`:''}</a>`).join('')}</div>`
+    :'<div class="empty">Пока пусто. Бенчмарки появятся после ближайшего просмотра ленты: личный Threads в 10:17, ФЬЮЧЕ и Reels вечером.</div>'}
+    ${sorted.length>shown.length?`<div class="more"><button class="btn ghost" data-act="bMore">${ICON.down}Показать ещё ${Math.min(9,sorted.length-shown.length)}</button></div>`:''}
+  </section>`;
+}
+
 function scrComp(){
   const c=(EXTRA&&EXTRA.comp)||{}, list=c.list||[], items=(c.items||[]).filter(i=>i.type==='REELS' && (!S.compGroup||i.group===S.compGroup));
   const tok=c.token||{};
@@ -425,6 +444,7 @@ function scrComp(){
     ${shown.length?`<div class="reels">${shown.map(i=>reelCard(i,{t:'@'+i.username,n:false},dte(i.at),(i.caption||'').split('\n')[0].slice(0,160),{views:num(i.views),chips:[['up','Во сколько раз ролик перебил медиану автора',i.lift?'×'+fx(i.lift):'—'],['heart','Лайки',num(i.likes)],['chat','Комментарии',num(i.comments)],['save',i.adapted?'Адаптация готова: '+i.adapted.slice(0,80):'Адаптации пока нет',i.adapted?'есть':'—']]},i.permalink,i.thumb)).join('')}</div>`:'<div class="empty">Роликов пока нет: они появятся после следующего сбора.</div>'}
     ${sorted.length>shown.length?`<div class="more"><button class="btn ghost" data-act="compMore">${ICON.down}Показать ещё ${Math.min(12,sorted.length-shown.length)}</button></div>`:''}
     ${sorted.length?`<span class="sub" style="text-align:center">Показано ${shown.length} из ${sorted.length}</span>`:''}</section>
+  ${benchSection()}
   <section class="card"><div class="hd"><h3>Аккаунты</h3><span class="sub">медиана просмотров Reels у автора</span></div>
     <div class="bars">${accs.length?barRows(accs.filter(a=>!a.error).map(a=>({k:'@'+a.username,n:a.followers||0,v:a.median_views||0})).sort((a,b)=>b.v-a.v),()=> 'var(--acc)'):'<div class="empty">Нет данных.</div>'}</div>
     <span class="sub">Число после ника: подписчики.</span></section>`;
@@ -451,7 +471,7 @@ function render(status){
   if(sc==='jr') accSeg=segBtns([['pavel','Личный'],['future','ФЬЮЧЕ']],S.jrScope,'jrScope');
   const perSeg = (sc==='comp'||sc==='jr') ? '' : segBtns([[7,'7 дн'],[14,'14 дн'],[30,'30 дн']],d,'days','per');
   const rl=EXTRA&&EXTRA.reels_last;
-  const sub = status || ({ov:'Все площадки · '+d+' дней',th:(S.thAcc==='future'?'ФЬЮЧЕ':'Личный @pabeloglazov')+' · '+d+' дней',ig:ACC[S.igAcc]+' · '+d+' дней'+(rl&&rl.at?' · ролики собраны '+fmtTime(rl.at):''),comp:'Чужие ролики, которые выстрелили, и что из них взять себе',jr:'Правила, по которым система пишет посты и сценарии. Обновляются сами по статистике'})[sc];
+  const sub = status || ({ov:'Все площадки · '+d+' дней',th:(S.thAcc==='future'?'ФЬЮЧЕ':'Личный @pabeloglazov')+' · '+d+' дней',ig:ACC[S.igAcc]+' · '+d+' дней'+(rl&&rl.at?' · ролики собраны '+fmtTime(rl.at):''),comp:'Чужие ролики и посты, которые выстрелили, и что из них взять себе',jr:'Правила, по которым система пишет посты и сценарии. Обновляются сами по статистике'})[sc];
   const h = new Date().toLocaleString('ru-RU',{timeZone:'America/Los_Angeles',hour:'numeric',hour12:false});
   const greet = h<5?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер';
   const title = ({ov:greet+', Павел',th:'Threads',ig:'Instagram',comp:'Конкуренты',jr:'Журнал выводов'})[sc];
@@ -485,6 +505,9 @@ document.addEventListener('click', async e => {
   else if(a==='reelTab'){ S.reelTab=v; S.more=6; }
   else if(a==='more') S.more+=6;
   else if(a==='compMore') S.compMore+=12;
+  else if(a==='bMore') S.bMore+=9;
+  else if(a==='bScope'){ S.bScope=v; S.bMore=9; }
+  else if(a==='bPlat'){ S.bPlat=v; S.bMore=9; }
   else if(a==='compGroup'){ S.compGroup=v; S.compMore=12; }
   else if(a==='group') S.group=v;
   else if(a==='theme'){ document.documentElement.dataset.theme=v; store.set('theme',v); }
