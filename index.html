@@ -3,795 +3,460 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AUTOPOST · панель автопостинга</title>
+<title>Автопостинг · панель</title>
 <link rel="icon" href="icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script>
-  (function(){ try{ var t=localStorage.getItem('theme'); if(!t){ t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } document.documentElement.dataset.theme=t; }catch(e){ document.documentElement.dataset.theme='light'; } })();
+(function(){ try{ var t=localStorage.getItem('theme'); if(!t){ t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } document.documentElement.dataset.theme=t; }catch(e){ document.documentElement.dataset.theme='light'; } })();
 </script>
 <style>
-:root, [data-theme="light"]{
-  --bg:#F4F5F7; --card:#FFFFFF; --ink:#14161A; --ink2:#3A3F4B; --mut:#5B6170; --line:#E3E6EB; --soft:#EEF0F3;
-  --accent:#2F5BEA; --accent2:#7C9BF5; --accent-soft:#E8EEFD; --accent-ink:#1E3FB0;
-  --warn:#E8743B; --warn-soft:#FDF3EE; --warn-ink:#A3461A; --warn-line:#F3CDB6;
-  --good:#1F9D55; --purple:#9B6BD9;
-  --hero:#14161A; --hero-ink:#FFFFFF; --hero-mut:#C3C8D3; --hero-track:#2A2E37;
-  --shadow:0 1px 2px rgba(20,22,26,.06);
-}
-[data-theme="dark"]{
-  --bg:#0F1115; --card:#181B21; --ink:#ECEEF2; --ink2:#C9CDD6; --mut:#9AA1AF; --line:#2A2E37; --soft:#242831;
-  --accent:#6E8FF7; --accent2:#4A64B8; --accent-soft:#1E2742; --accent-ink:#B9C8FF;
-  --warn:#F0915F; --warn-soft:#2A1E18; --warn-ink:#F5B08C; --warn-line:#5A3726;
-  --good:#3CC27A; --purple:#B48BEA;
-  --hero:#1F2430; --hero-ink:#FFFFFF; --hero-mut:#B9BFCC; --hero-track:#323846;
-  --shadow:none;
-}
+:root,[data-theme="light"]{--bg:#E6E6E3;--shell:#F4F4F2;--card:#FFFFFF;--soft:#F0F0ED;--ink:#141414;--ink2:#3C3C39;--mut:#62625D;--line:#E2E2DE;--acc:#E4D8C0;--accInk:#2B2418;--good:#2F7D3B;--warn:#D9772E;--warnInk:#A2511A;--warnSoft:#FBEFE5;--hero:#141414;--heroMut:#C3C8CF;--heroTrack:#2E3138;--topBg:#F6F1E7;--purple:#9B6BD9}
+[data-theme="dark"]{--bg:#0B0C0D;--shell:#151619;--card:#1E1F23;--soft:#27282D;--ink:#F2F2EE;--ink2:#D0D0CA;--mut:#A2A29C;--line:#33343A;--acc:#D8C9AC;--accInk:#2B2418;--good:#8FD39A;--warn:#F0A05F;--warnInk:#F5B884;--warnSoft:#33261C;--hero:#25272D;--heroMut:#C3C8CF;--heroTrack:#33363D;--topBg:#2C2820;--purple:#B48BEA}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-a{color:var(--accent)}
-button,input,select{font-family:inherit;font-size:14px}
-button{cursor:pointer}
-h1,h2,h3{margin:0}
-.num-font{font-family:'Space Grotesk',sans-serif}
-.layout{display:flex;flex-wrap:wrap;align-items:flex-start;min-height:100vh}
-nav.side{flex:1 1 220px;max-width:250px;min-width:200px;padding:28px 18px;display:flex;flex-direction:column;gap:24px}
-.brand{display:flex;align-items:center;gap:10px}
-.brand .logo{width:36px;height:36px;border-radius:10px;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk';font-weight:700}
-.brand b{font-family:'Space Grotesk';font-size:18px;letter-spacing:.02em;display:block}
-.brand span{font-size:12px;color:var(--mut)}
-.menu{display:flex;flex-direction:column;gap:2px}
-.menu a{display:block;padding:10px 12px;border-radius:10px;color:var(--ink2);text-decoration:none;font-size:14px}
-.menu a:hover{background:var(--card)}
-.health{background:var(--card);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:9px;font-size:13px;box-shadow:var(--shadow)}
-.health b{font-size:13px}
-.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:8px;flex-shrink:0}
-.hrow{display:flex;align-items:center;color:var(--ink2)}
-main{flex:999 1 640px;min-width:0;padding:28px 28px 60px;display:flex;flex-direction:column;gap:22px;max-width:1240px}
-header.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:14px}
-header.top .sub{font-size:13px;color:var(--mut)}
-header.top h1{font-family:'Space Grotesk';font-size:32px;letter-spacing:-.01em;margin-top:4px}
-.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.seg{display:flex;flex-wrap:wrap;background:var(--card);border-radius:12px;padding:4px;gap:2px;box-shadow:var(--shadow)}
-.seg button{border:0;background:transparent;color:var(--ink2);border-radius:9px;padding:9px 13px;font-size:13px;font-weight:500;min-height:38px}
-.seg button.on{background:var(--ink);color:var(--bg);font-weight:600}
-.iconbtn{border:0;background:var(--card);color:var(--ink);border-radius:12px;min-width:46px;height:46px;display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow);padding:0 12px;gap:6px;font-size:13px}
-.grid{display:grid;gap:16px}
-.g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
-.g2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
-.g5{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
-.card{background:var(--card);border-radius:18px;padding:20px 22px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow);min-width:0}
-.card h2{font-size:16px;font-weight:700}
-.card .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
-.lbl{font-size:13px;font-weight:600;color:var(--mut)}
-.mut{color:var(--mut)}
-.small{font-size:12px}
-.big{font-family:'Space Grotesk';font-size:40px;font-weight:700;line-height:1}
-.kpi .v{font-family:'Space Grotesk';font-size:28px;font-weight:700}
-.kpi .s{font-size:12px;color:var(--mut)}
-.section-title{font-family:'Space Grotesk';font-size:22px;font-weight:700;margin-top:6px}
-.stack{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--soft);gap:2px}
-.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--ink2)}
-.legend i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:6px;vertical-align:-1px}
-.bars{display:flex;flex-direction:column;gap:9px}
-.brow{display:grid;grid-template-columns:minmax(90px,130px) 1fr 64px;align-items:center;gap:10px;font-size:13px}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Onest,Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+h1,h2,h3,p{margin:0}
+.wrap{min-height:100vh;padding:28px}
+.shell{max-width:1380px;margin:0 auto;background:var(--shell);border-radius:32px;padding:22px 24px 28px;display:flex;flex-direction:column;gap:22px}
+header.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+.pill{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:999px;padding:6px 16px 6px 6px;border:0;color:var(--ink)}
+.logo{width:36px;height:36px;border-radius:50%;background:var(--acc);color:var(--accInk);display:flex;align-items:center;justify-content:center;font-weight:700}
+nav.tabs{display:flex;flex-wrap:wrap;gap:4px;background:var(--card);border-radius:999px;padding:6px}
+nav.tabs button,.seg button{border:0;background:transparent;color:var(--ink2);border-radius:999px;padding:11px 20px;font-size:14px;font-weight:500;min-height:44px}
+nav.tabs button.on,.seg button.on{background:var(--ink);color:var(--shell);font-weight:600}
+.seg{display:flex;flex-wrap:wrap;gap:2px;background:var(--card);border-radius:999px;padding:4px}
+.seg button{padding:10px 16px;font-size:13px;min-height:40px}
+.seg.per button.on{background:var(--acc);color:var(--accInk)}
+.seg.soft{background:var(--soft)}
+.body{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+aside.rail{display:flex;flex-direction:column;gap:14px;flex:0 0 auto}
+.railgrp{display:flex;flex-direction:column;gap:4px;background:var(--card);border-radius:999px;padding:6px}
+.rbtn{border:0;background:transparent;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;color:var(--ink)}
+.rbtn.on{background:var(--ink);color:var(--shell)}
+main{flex:999 1 640px;min-width:0;display:flex;flex-direction:column;gap:18px}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px}
+.head h1{font-size:40px;font-weight:600;letter-spacing:-.02em}
+.head p{font-size:15px;color:var(--mut);margin-top:6px}
+.ctr{display:flex;flex-wrap:wrap;gap:8px}
+.card{background:var(--card);border-radius:24px;padding:20px 22px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.card h2{font-size:20px;font-weight:600}
+.card h3{font-size:16px;font-weight:600}
+.hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px}
+.sub{font-size:13px;color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:18px;align-items:stretch}
+.grid{display:grid;gap:12px}
+.tile{border-radius:22px;padding:18px;display:flex;flex-direction:column;gap:10px;justify-content:space-between;min-height:130px;background:var(--card);color:var(--ink);border:0;text-align:left}
+.tile .l{font-size:14px;font-weight:500}
+.tile .v{font-size:32px;font-weight:600;line-height:1.05;letter-spacing:-.01em}
+.tile .n{font-size:12px;line-height:1.4;opacity:.85}
+.tile.acc{background:var(--acc);color:var(--accInk)}
+.tile.soft{background:var(--soft)}
+.big{font-size:44px;font-weight:600;letter-spacing:-.02em;line-height:1}
+.btn{border:0;border-radius:999px;min-height:48px;padding:0 20px;font-size:14px;font-weight:600;background:var(--ink);color:var(--shell);display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);font-weight:500}
+.lessons{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.lesson{border-radius:22px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.lesson.good{background:var(--acc);color:var(--accInk)}
+.lesson.bad{background:var(--warnSoft);color:var(--ink)}
+.lesson.lag{background:var(--soft);color:var(--ink)}
+.chip{align-self:flex-start;font-size:12px;font-weight:600;padding:5px 11px;border-radius:999px;background:rgba(0,0,0,.07)}
+[data-theme="dark"] .lesson.bad .chip,[data-theme="dark"] .lesson.lag .chip{background:rgba(255,255,255,.1)}
+.lesson .r{font-size:17px;font-weight:500;line-height:1.4}
+.lesson .e{font-size:13px;line-height:1.45;opacity:.8}
+.bars{display:flex;flex-direction:column;gap:10px}
+.brow{display:grid;grid-template-columns:minmax(90px,150px) 1fr 70px;align-items:center;gap:10px;font-size:13px}
+.brow .k{color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .brow .t{height:10px;background:var(--soft);border-radius:5px;overflow:hidden}
 .brow .t div{height:100%;border-radius:5px}
-.brow .n{text-align:right;font-weight:600}
-.brow .k{color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hero{background:var(--hero);color:var(--hero-ink);border-radius:18px;padding:24px;display:flex;flex-wrap:wrap;gap:24px;align-items:center}
+.brow .n{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.hatch{background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.18) 0 3px,transparent 3px 7px)}
+.hero{background:var(--hero);color:#fff;border-radius:24px;padding:24px;display:flex;flex-wrap:wrap;gap:24px;align-items:center}
 .hero .l{flex:1 1 280px;display:flex;flex-direction:column;gap:8px}
-.hero .l .t{font-family:'Space Grotesk';font-size:24px;font-weight:700;line-height:1.2}
-.hero .l .s{font-size:14px;color:var(--hero-mut)}
+.hero .l h2{font-size:26px;font-weight:600;line-height:1.2}
+.hero .l span{font-size:14px;color:var(--heroMut);line-height:1.45}
 .hero .r{flex:2 1 420px;display:flex;flex-direction:column;gap:14px}
-.hk{display:flex;flex-direction:column;gap:6px}
-.hk .top{display:flex;justify-content:space-between;font-size:13px;gap:8px;flex-wrap:wrap}
-.hk .top span:last-child{color:var(--hero-mut)}
-.hk .tr{height:14px;background:var(--hero-track);border-radius:7px;overflow:hidden}
+.hk .top{display:flex;justify-content:space-between;gap:8px;font-size:13px;flex-wrap:wrap}
+.hk .top span:last-child{color:var(--heroMut)}
+.hk .tr{height:14px;background:var(--heroTrack);border-radius:7px;overflow:hidden;margin-top:6px}
 .hk .tr div{height:100%;border-radius:7px}
-.ring{width:86px;height:86px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.ring div{width:58px;height:58px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk';font-weight:700;font-size:16px}
+.vb{display:flex;align-items:flex-end;gap:14px;height:200px}
+.vb .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%;min-width:0}
+.vb .c .b{width:100%;max-width:90px;border-radius:12px 12px 4px 4px}
+.posts{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+.post{border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px;background:var(--topBg)}
+.post.bad{background:var(--warnSoft)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:11px;font-weight:600;padding:4px 9px;border-radius:999px;background:var(--card);color:var(--ink2)}
+.post .tx{font-size:14px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.post .m{display:flex;gap:14px;font-size:13px;color:var(--ink2);flex-wrap:wrap}
+.post .m b{color:var(--ink);font-weight:600}
+.reels{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
+.reel{text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:10px}
+.cover{position:relative;aspect-ratio:9/16;border-radius:18px;overflow:hidden;background:#2B2D33;display:flex;flex-direction:column;justify-content:space-between;padding:10px}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cover .t1,.cover .t3{position:relative;display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
+.cover .src{font-size:11px;font-weight:600;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.92);color:#141414}
+.cover .src.n{background:var(--acc);color:var(--accInk)}
+.cover .dt{font-size:11px;padding:4px 8px;border-radius:999px;background:rgba(0,0,0,.5);color:#fff}
+.cover .cap{position:relative;background:rgba(0,0,0,.55);margin:0 -10px -10px;padding:12px 10px 10px;font-size:12px;line-height:1.35;color:#fff;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.cover .play{position:relative;align-self:center;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center}
+.views{display:flex;align-items:center;gap:8px;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.views svg{color:var(--mut)}
+.st4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.tip{position:relative;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;padding:6px 8px;border-radius:10px;background:var(--soft)}
+.tip svg{color:var(--mut);flex:none}
+.tip:hover::after,.tip:focus-visible::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#141414;color:#fff;font-size:11px;font-weight:500;line-height:1.3;padding:6px 9px;border-radius:8px;white-space:nowrap;z-index:5;pointer-events:none}
+.more{display:flex;flex-direction:column;align-items:center;gap:8px}
+.vs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.pairs{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;height:200px}
+.pair{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end;min-width:0}
+.pair .bs{display:flex;gap:4px;align-items:flex-end}
+.pair .bc{display:flex;flex-direction:column;align-items:center;gap:4px;width:28px}
+.pair .bc span{font-size:10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pair .bc div{width:18px;border-radius:8px 8px 4px 4px}
+.pair .lb{font-size:11px;color:var(--ink2);text-align:center;line-height:1.2}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--ink2);flex-wrap:wrap}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:6px;vertical-align:-1px}
+.acclist{background:var(--soft);border-radius:18px;padding:8px;display:flex;flex-direction:column;gap:6px;flex:1}
+.accrow{border:0;color:var(--ink);background:var(--card);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:10px minmax(0,1fr) auto;align-items:center;gap:12px;text-align:left;min-height:56px}
+.accrow.on{box-shadow:inset 0 0 0 2px var(--ink)}
+.accrow .nm{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
 .sched{display:flex;flex-direction:column;gap:10px}
 .sched div{display:flex;align-items:center;gap:12px;font-size:13px}
-.sched b{width:44px;font-family:'Space Grotesk';font-weight:600}
-.sched .dot{margin:0}
-.lessons{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
-.lesson{border:1px solid var(--line);border-radius:14px;padding:15px;display:flex;flex-direction:column;gap:9px}
-.chip{align-self:flex-start;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:4px 8px;border-radius:6px;background:var(--accent-soft);color:var(--accent-ink)}
-.chip.w{background:var(--warn-soft);color:var(--warn-ink)}
-.chip.p{background:var(--soft);color:var(--ink2)}
-.lesson .r{font-size:14px;line-height:1.45;font-weight:500}
-.lesson .e{font-size:12px;color:var(--mut);line-height:1.4}
-.post{display:flex;gap:12px;align-items:flex-start;padding:12px;border-radius:12px;background:var(--accent-soft)}
-.post.bad{background:var(--warn-soft)}
-.post .sc{font-family:'Space Grotesk';font-weight:700;font-size:17px;color:var(--accent);min-width:52px}
-.post.bad .sc{color:var(--warn-ink)}
-.post .tx{font-size:13px;line-height:1.45;color:var(--ink)}
-.post .mt{font-size:11px;color:var(--mut);margin-top:5px}
-.warncard{background:var(--warn-soft);border:1px solid var(--warn-line)}
-.vbars{display:flex;align-items:flex-end;gap:16px;height:190px;padding-top:6px}
-.vbars .c{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;height:100%;min-width:0}
-.vbars .c .b{width:100%;max-width:90px;border-radius:10px 10px 4px 4px}
-.vbars .c .v{font-family:'Space Grotesk';font-weight:700;font-size:17px}
-.vbars .c .k{font-size:12px;font-weight:600;text-align:center}
-.vbars .c .n{font-size:11px;color:var(--mut)}
-svg.line{width:100%;height:220px;display:block}
-.tablewrap{overflow-x:auto;border-radius:12px;border:1px solid var(--line)}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th{text-align:left;font-weight:600;color:var(--mut);font-size:12px;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;background:var(--card);position:sticky;top:0}
-td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
-td.txt{min-width:260px;max-width:520px;line-height:1.45}
-td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
-tr.del td{color:var(--mut)}
-.tag{font-size:11px;font-weight:700;padding:3px 7px;border-radius:6px;background:var(--soft);color:var(--ink2);white-space:nowrap}
-.tag.IMM{background:var(--accent-soft);color:var(--accent-ink)}
-.tag.PI{background:#E6F4EC;color:#1B6B3F}
-[data-theme="dark"] .tag.PI{background:#17301F;color:#8FD8AE}
-.tag.USA{background:var(--warn-soft);color:var(--warn-ink)}
-.tag.FUT{background:#F1E9FB;color:#6B3FA8}
-[data-theme="dark"] .tag.FUT{background:#2A2140;color:#CDB2F2}
-.tag.x{background:var(--warn-soft);color:var(--warn-ink)}
-input.search,select.inp{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 12px;min-height:42px}
-input.search{flex:1 1 220px}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.btn{border:0;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px;font-weight:600;min-height:42px}
-.btn.ghost{background:var(--soft);color:var(--ink)}
-.tpost{border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px;line-height:1.45;display:flex;flex-direction:column;gap:6px}
-.tpost .who{font-size:12px;color:var(--mut)}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chips button{border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:999px;padding:7px 12px;font-size:12px}
-.login{max-width:420px;margin:12vh auto;padding:28px}
-.empty{font-size:13px;color:var(--mut);padding:8px 0}
-.alert{font-size:13px;line-height:1.45;color:var(--warn-ink)}
+.sched b{width:52px;font-weight:600}
+.sched span{color:var(--ink2)}
+.empty{font-size:14px;color:var(--mut);padding:6px 0}
+.alert{font-size:13px;color:var(--warnInk);line-height:1.45}
+input.inp{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:14px;min-height:48px;padding:0 14px;font:inherit;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.cchip{display:inline-flex;align-items:center;gap:8px;background:var(--soft);border-radius:999px;padding:6px 6px 6px 14px;font-size:14px}
+.cchip button{border:0;width:32px;height:32px;border-radius:50%;background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0}
+.login{max-width:420px;margin:12vh auto;background:var(--card);border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:14px}
+.boot{min-height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:var(--mut);font-size:14px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 footer{font-size:12px;color:var(--mut)}
-[hidden]{display:none!important}
-.areatabs{display:flex;gap:8px;flex-wrap:wrap}
-.areatabs button{border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:999px;padding:10px 20px;font-size:15px;font-weight:600;min-height:44px;display:flex;gap:8px;align-items:center}
-.areatabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.areatabs button .cnt{font-size:12px;font-weight:500;opacity:.7}
-.menu .grp{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:4px 12px}
-.chip.g{background:#E6F4EC;color:#1B6B3F}
-[data-theme="dark"] .chip.g{background:#17301F;color:#8FD8AE}
-.reel{display:flex;gap:12px;padding:10px;border-radius:12px;background:var(--accent-soft);align-items:flex-start}
-.reel.bad{background:var(--warn-soft)}
-.reel .th{width:58px;height:103px;border-radius:8px;background:var(--soft);flex:none;object-fit:cover}
-.reel .tx{font-size:13px;line-height:1.45;color:var(--ink);overflow-wrap:anywhere}
-.reel .nums{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--ink2);margin-top:6px}
-.reel .nums b{font-family:'Space Grotesk';font-size:15px;color:var(--ink)}
-.reel .mt{font-size:11px;color:var(--mut);margin-top:6px}
-.reel .mt a{color:var(--accent-ink)}
-.vs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
-.vs .c{border-radius:14px;padding:16px;background:var(--soft);display:flex;flex-direction:column;gap:9px}
-.vs .c.win{background:var(--accent-soft)}
-.vs .c h3{font-size:14px;display:flex;justify-content:space-between;gap:8px}
-.vs .m{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--ink2);gap:8px}
-.vs .m b{font-family:'Space Grotesk';font-size:18px;color:var(--ink)}
-.sync{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink2)}
-@media (max-width:700px){ .menu{display:none} main{padding:18px 14px 50px} nav.side{max-width:none;padding:18px 14px 0} header.top h1{font-size:26px} .big{font-size:34px} }
+@media (max-width:700px){.wrap{padding:10px}.shell{padding:16px 14px;border-radius:24px}aside.rail{display:none}.head h1{font-size:30px}.big{font-size:36px}nav.tabs button{padding:10px 14px}}
 </style>
 </head>
 <body>
-
-<div id="boot" style="min-height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;color:var(--mut);font-size:14px"><div class="brand"><div class="logo">A</div><div><b style="color:var(--ink)">AUTOPOST</b><span>панель Павла</span></div></div><span>Загружаю данные…</span></div>
-<div id="login" class="card login" style="display:none">
-  <div class="brand"><div class="logo">A</div><div><b>AUTOPOST</b><span>панель автопостинга</span></div></div>
-  <h2 style="margin-top:8px">Вход в панель</h2>
-  <p class="mut small" style="margin:0">Введите ключ панели (READ_KEY из настроек скрипта IG Autopost).</p>
-  <label for="key" class="lbl">Ключ</label>
-  <input id="key" class="search" type="password" placeholder="READ_KEY" autocomplete="current-password">
+<div id="boot" class="boot"><div class="pill"><span class="logo">A</span><b>Автопостинг</b></div><span>Загружаю данные…</span></div>
+<div id="login" class="login" style="display:none">
+  <h2>Вход в панель</h2>
+  <p class="sub">Введите READ_KEY из свойств скрипта. Ключ хранится только в этом браузере.</p>
+  <label class="sr" for="key">READ_KEY</label>
+  <input id="key" class="inp" type="password" placeholder="READ_KEY" autocomplete="current-password">
   <button id="save" class="btn">Войти</button>
   <div id="err" class="alert"></div>
 </div>
-
-<div id="app" class="layout" style="display:none">
-  <nav class="side" aria-label="Разделы">
-    <div class="brand"><div class="logo">A</div><div><b>AUTOPOST</b><span>панель Павла</span></div></div>
-    <div class="menu" id="menu">
-      <a href="#today" data-area="threads">Сегодня</a>
-      <a href="#what" data-area="threads">Что заходит</a>
-      <a href="#learn" data-area="threads">Журнал выводов</a>
-      <a href="#fails" data-area="threads">Провалы и стоп-лист</a>
-      <a href="#posts" data-area="threads">Лучшие и худшие</a>
-      <a href="#queue" data-area="threads">Очередь</a>
-      <a href="#history" data-area="threads">Вся история</a>
-      <a href="#trends" data-area="threads">Поиск по Threads</a>
-      <a href="#igToday" data-area="ig">Сегодня</a>
-      <a href="#reels" data-area="ig">Reels</a>
-      <a href="#rCompare" data-area="ig">Ночная смена и ручные</a>
-      <a href="#rPosts" data-area="ig">Лучшие и худшие ролики</a>
-      <a href="#rAll" data-area="ig">Все ролики</a>
-      <a href="#learn" data-area="ig">Выводы по Reels и сторис</a>
-      <a href="#stories" data-area="ig">Сторис</a>
-      <a href="#history" data-area="ig">История сторис</a>
-    </div>
-    <div class="health" id="health"></div>
-  </nav>
-
-  <main>
-    <header class="top">
-      <div>
-        <div class="sub" id="subtitle"></div>
-        <h1>Как идут дела</h1>
-      </div>
-      <div class="controls">
-        <div class="seg" id="acct" role="group" aria-label="Аккаунт"></div>
-        <div class="seg" id="period" role="group" aria-label="Период">
-          <button data-d="7">7 дн</button>
-          <button data-d="14">14 дн</button>
-          <button data-d="30">30 дн</button>
-        </div>
-        <button class="iconbtn" id="theme" aria-label="Сменить тему"></button>
-        <button class="iconbtn" id="reload" aria-label="Обновить данные">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
-        </button>
-      </div>
-    </header>
-    <div class="areatabs" id="area" role="tablist" aria-label="Площадка">
-      <button role="tab" data-ar="threads">Threads</button>
-      <button role="tab" data-ar="ig">Instagram</button>
-    </div>
-
-    <section id="today" data-area="threads" class="grid g3" aria-label="Сегодня">
-      <div class="card" id="cLimit"></div>
-      <div class="card" id="cPrune"></div>
-      <div class="card"><span class="lbl">Расписание на сегодня</span><div class="sched" id="sched"></div></div>
-    </section>
-
-    <section class="grid g5" id="kpis" data-area="threads" aria-label="Главные цифры"></section>
-
-    <div data-area="threads" style="display:flex;flex-direction:column;gap:22px">
-    <h2 class="section-title" id="what">Что заходит</h2>
-    <div class="hero" id="hero"></div>
-    <div class="card">
-      <div class="hd"><h2>Динамика по дням</h2><div class="legend" id="lineLegend"></div></div>
-      <div id="line"></div>
-    </div>
-    <div class="grid g2">
-      <div class="card"><div class="hd"><h2>Заходы постов Threads</h2><span class="small mut">средние просмотры</span></div><div class="bars" id="fmt"></div><span class="small mut" id="fmtNote"></span></div>
-      <div class="card"><div class="hd"><h2>Направления</h2><span class="small mut">средние просмотры на пост</span></div><div class="vbars" id="dirs"></div><span class="small mut" id="dirNote"></span></div>
-    </div>
-    </div>
-
-    <section id="igToday" data-area="ig" class="grid g3" aria-label="Сегодня в Instagram">
-      <div class="card" id="cSync"></div>
-      <div class="card" id="cNight"></div>
-      <div class="card"><span class="lbl">Расписание</span><div class="sched" id="schedIg"></div></div>
-    </section>
-
-    <section id="reels" data-area="ig" style="display:flex;flex-direction:column;gap:22px" aria-labelledby="hReels">
-      <h2 class="section-title" id="hReels">Reels</h2>
-      <div class="grid g5" id="rKpis"></div>
-      <div class="hero" id="rHero"></div>
-      <div class="card">
-        <div class="hd"><h2>Просмотры роликов по дню публикации</h2><div class="legend" id="rLegend"></div></div>
-        <div id="rLine"></div>
-      </div>
-      <div class="grid g2" id="rCompare">
-        <div class="card"><div class="hd"><h2>Ночная смена и ручные ролики</h2><span class="small mut">в среднем на ролик</span></div><div class="vs" id="rVs"></div><span class="small mut" id="rVsNote"></span></div>
-        <div class="card"><div class="hd"><h2>Темы роликов</h2><span class="small mut">средние просмотры</span></div><div class="bars" id="rTopics"></div><span class="small mut" id="rTopicsNote"></span></div>
-      </div>
-      <div class="grid g2" id="rPosts">
-        <div class="card"><div class="hd"><h2>Лучшие ролики</h2><span class="small mut">по просмотрам</span></div><div id="rTop" style="display:flex;flex-direction:column;gap:8px"></div></div>
-        <div class="card"><div class="hd"><h2>Не зашли</h2><span class="small mut">старше 2 дней</span></div><div id="rBottom" style="display:flex;flex-direction:column;gap:8px"></div></div>
-      </div>
-      <div class="card" id="rAll">
-        <div class="hd"><h2>Все ролики</h2><span class="small mut" id="rCount"></span></div>
-        <div class="tablewrap" style="max-height:560px"><table id="rTable"></table></div>
-      </div>
-    </section>
-
-    <section id="learn" data-area="both" class="card" aria-labelledby="hLearn">
-      <div class="hd"><h2 id="hLearn" class="num-font" style="font-size:22px">Журнал выводов</h2><span class="small mut" id="learnMeta"></span></div>
-      <div class="lessons" id="lessons"></div>
-    </section>
-
-    <section id="fails" data-area="threads" class="grid g2" aria-label="Провалы и стоп-лист">
-      <div class="card">
-        <div class="hd"><h2>Удалены за 0 комментариев</h2><span class="small mut" id="delMeta"></span></div>
-        <div class="bars" id="delKinds"></div>
-        <div id="delList" style="display:flex;flex-direction:column;gap:8px"></div>
-      </div>
-      <div class="card">
-        <div class="hd"><h2>Стоп-лист тем</h2><span class="small mut">система не пишет на эти темы до указанной даты</span></div>
-        <div id="stop" style="display:flex;flex-direction:column;gap:8px"></div>
-      </div>
-    </section>
-
-    <section id="posts" data-area="threads" class="grid g2" aria-label="Лучшие и худшие посты">
-      <div class="card"><h2>Лучшие посты</h2><div id="top" style="display:flex;flex-direction:column;gap:8px"></div></div>
-      <div class="card"><h2>Не зашли</h2><div id="bottom" style="display:flex;flex-direction:column;gap:8px"></div></div>
-    </section>
-
-    <section class="card" id="queue" data-area="threads">
-      <div class="hd"><h2>Очередь Threads</h2><span class="small mut">публикуется равномерно</span></div>
-      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px" id="qCounts"></div>
-      <div id="qList" style="display:flex;flex-direction:column;gap:8px"></div>
-    </section>
-
-    <section class="card" id="stories" data-area="ig">
-      <div class="hd"><h2>Сторис</h2><span class="small mut">средний охват по рубрикам</span></div>
-      <div class="row" id="stKpi" style="gap:24px"></div>
-      <div class="bars" id="stTags"></div>
-      <div class="alert" id="stNote"></div>
-    </section>
-
-    <section id="history" data-area="both" class="card" aria-labelledby="hHist">
-      <div class="hd"><h2 id="hHist">Вся история</h2><span class="small mut" id="hCount"></span></div>
-      <div class="row">
-        <input id="q" class="search" type="search" placeholder="Поиск по тексту, рубрике, теме" aria-label="Поиск по истории">
-        <select id="fDel" class="inp" aria-label="Статус"><option value="">Все посты</option><option value="live">Живые</option><option value="del">Удалённые</option></select>
-      </div>
-      <div class="tablewrap" style="max-height:620px"><table id="hist"></table></div>
-    </section>
-
-    <section id="trends" data-area="threads" class="card" aria-labelledby="hTr">
-      <div class="hd"><h2 id="hTr">Поиск по Threads</h2><span class="small mut" id="tprof"></span></div>
-      <div class="row">
-        <input id="tq" class="search" type="search" placeholder="Запрос, например: грин карта" aria-label="Запрос">
-        <select id="tst" class="inp" aria-label="Сортировка"><option value="TOP">Популярные</option><option value="RECENT">Свежие</option></select>
-        <button id="tgo" class="btn">Искать</button>
-      </div>
-      <div class="chips" id="tchips"></div>
-      <div id="tres" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px"></div>
-    </section>
-
-    <footer id="meta"></footer>
-  </main>
-</div>
+<div id="app" class="wrap" style="display:none"></div>
 
 <script>
 const ENDPOINT = 'https://script.google.com/macros/s/AKfycbxb8j2Bj9GO_wBpSwGGP6z9xsxTX8thxRUcG_1RUZf6wU_Zp8TLBSEoxB5lL5laygPw/exec';
 const $ = s => document.querySelector(s);
 const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}} };
-let DATA = null, EXTRA = null, AREA = store.get('area')==='ig' ? 'ig' : 'threads', ACCT = '', DAYS = Number(store.get('days') || 14), sortKey = 'at', sortDir = -1;
-
-const fmtNum = n => Math.round(n||0).toLocaleString('ru-RU');
-const fmtDate = s => s ? new Date(s).toLocaleString('ru-RU',{timeZone:'America/Los_Angeles',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : '';
+const S = { screen: store.get('screen') || 'ig', days: Number(store.get('days2') || 30), thAcc: store.get('thAcc') || 'pavel', igAcc: store.get('igAcc') || 'imm', jrScope: 'pavel', jrArea: 'all', postTab: 'top', reelTab: 'top', more: 6, compGroup: '', compMore: 12, group: 'imm' };
+let DATA = null, EXTRA = null;
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const num = n => Math.round(n||0).toLocaleString('ru-RU');
+const fx = n => String(Math.round((n||0)*10)/10).replace('.',',');
 const avg = a => a.length ? a.reduce((x,y)=>x+y,0)/a.length : 0;
-const groupBy = (recs, fn) => { const g={}; recs.forEach(r=>{ const k=fn(r)||'—'; (g[k]=g[k]||[]).push(r); }); return g; };
-const FORMAT_RU = {question:'Вопрос',myth:'Миф и правда',urgent:'Срочно',irony:'Ирония',opinion:'Мнение',tip:'Совет',news:'Новость',list:'Список',story:'История',ask_me:'Спросите меня',numbers:'Цифры',quote:'Цитата',offer:'Реклама'};
-const KIND_RU = {bait:'Кликбейт',news:'Новости',expert:'Экспертные',release:'Релизы',service:'Сервисы',ad:'Реклама'};
-const DIR_RU = {USA:'Жизнь в США',IMM:'Иммиграция',PI:'PI',FUT:'ФЬЮЧЕ'};
-const ACCTS = { threads:[['','Все'],['imm','Личный @pabeloglazov'],['future','ФЬЮЧЕ']], ig:[['','Все'],['imm','@pabeloglazov'],['pi','@pabeloglazov_injury'],['future','ФЬЮЧЕ']] };
-function pickAcct(){ const v = store.get('acct_'+AREA) || ''; ACCT = ACCTS[AREA].some(a=>a[0]===v) ? v : ''; }
-pickAcct();
-const RSRC = {night:'Ночная смена', manual:'Ручные'};
-const TOPIC_RU = {ASYLUM:'Убежище',ICE:'ICE и задержания',BIA:'Решения BIA',EOIR:'Иммиграционный суд',GREENCARD:'Грин-карта',OTHER:'Другое',WORK:'Работа',VISA:'Визы',CITIZENSHIP:'Гражданство'};
-const views = r => { const m=r.metrics||{}; return r.views!=null ? r.views : (m.views!=null ? m.views : (m.reach||0)); };
-
-/* ---------- account filters ---------- */
-function acctOf(r){ if(r.account==='future') return 'future'; if(r.platform==='ig') return r.account==='pi'?'pi':'imm'; return 'imm'; }
-const passAcct = r => (AREA==='ig' ? r.platform==='ig' : r.platform==='threads') && (!ACCT || acctOf(r)===ACCT);
-const passQueue = q => !ACCT || (ACCT==='future' ? q.account==='future' : ACCT==='imm' ? q.account!=='future' : false);
-const lessonScope = () => ACCT==='future' ? ['future'] : ACCT ? ['pavel'] : ['pavel','future'];
-const lessonAreas = () => AREA==='ig' ? ['reels','stories'] : ['threads','feed'];
+const sum = (a,f) => a.reduce((s,x)=>s+(f(x)||0),0);
+const MON = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+const dte = s => { if(!s) return ''; const d = new Date(s); return isNaN(d) ? '' : d.getDate()+' '+MON[d.getMonth()]; };
+const fmtTime = s => s ? new Date(s).toLocaleString('ru-RU',{timeZone:'America/Los_Angeles',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}) : '';
+const plural = (n,a,b,c) => { const m10=n%10, m100=n%100; return num(n)+' '+(m10===1&&m100!==11?a:(m10>=2&&m10<=4&&(m100<10||m100>=20)?b:c)); };
+const since = d => Date.now() - d*864e5;
+const KIND = {bait:'Кликбейт',news:'Новости',expert:'Экспертные',release:'Релизы',service:'Сервисы',ad:'Реклама'};
+const FMT = {question:'Вопрос',myth:'Миф и правда',urgent:'Срочно',irony:'Ирония',opinion:'Мнение',tip:'Совет',news:'Новость',list:'Список',story:'История',ask_me:'Спросите меня',numbers:'Цифры',quote:'Цитата',offer:'Реклама',guess:'Угадай'};
+const DIR = {USA:'Жизнь в США',IMM:'Иммиграция',PI:'ДТП и травмы',FUT:'ФЬЮЧЕ'};
+const AREA = {threads:'Threads',feed:'Лента',reels:'Reels',stories:'Сторис'};
+const TOPIC = {ASYLUM:'Убежище',ICE:'ICE и задержания',BIA:'Решения BIA',EOIR:'Иммиграционный суд',GREENCARD:'Грин-карта',OTHER:'Другое',USCIS:'USCIS',DHS:'DHS',DV:'Лотерея DV',VISA:'Визы'};
+const ACC = {imm:'@pabeloglazov',pi:'@pabeloglazov_injury',future:'ФЬЮЧЕ'};
+const GR = {imm:'Иммиграция',usa:'Жизнь в США',pi:'ДТП и травмы',future:'ФЬЮЧЕ'};
+const ICON = {
+  eye:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  clock:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2.5h4"/></svg>',
+  heart:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+  send:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/></svg>',
+  save:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12v17l-6-4-6 4z"/></svg>',
+  chat:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+  up:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg>',
+  play:'<svg width="20" height="20" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>',
+  down:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg>',
+  x:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  sun:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  moon:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+  ov:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg>',
+  th:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 6.5h14M5 12h14M5 17.5h9"/></svg>',
+  ig:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M3.5 8.5h17M8 3.5l2.5 5M13.5 3.5l2.5 5"/><path d="M10.5 12v5l4-2.5z"/></svg>',
+  comp:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg>',
+  jr:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19M9 7.5h6M9 11h4"/></svg>',
+  ref:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>'
+};
 
 /* ---------- data ---------- */
-async function post(body){
-  const r = await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...body,read_key:store.get('readKey')})});
-  return r.json();
-}
+async function post(body){ const r = await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...body,read_key:store.get('readKey')})}); return r.json(); }
 async function load(){
   if(!store.get('readKey')){ showLogin(); return; }
-  $('#reload').style.opacity='.5'; $('#reload').setAttribute('aria-busy','true');
-  if(DATA) $('#subtitle').textContent = 'Обновляю данные…';
   try{
-    const [a, x] = await Promise.all([ post({action:'analytics',days:DAYS}), post({action:'dash_extra',days:DAYS}).catch(()=>null) ]);
+    const [a,x] = await Promise.all([post({action:'analytics',days:30}), post({action:'dash_extra',days:30}).catch(()=>null)]);
     if(!a.ok){ store.del('readKey'); $('#err').textContent='Неверный ключ'; showLogin(); return; }
     DATA = a; EXTRA = (x && x.ok) ? x : null;
-    try{ store.set('cache', JSON.stringify({a:DATA, x:EXTRA, days:DAYS})); }catch(e){ store.del('cache'); }
+    try{ store.set('cache2', JSON.stringify({a:DATA,x:EXTRA})); }catch(e){ store.del('cache2'); }
     showApp(); render();
-  }catch(e){ if(DATA){ $('#subtitle').textContent = 'Нет связи со скриптом, показаны последние сохранённые данные'; } else { $('#boot').innerHTML = '<span class="alert">Ошибка загрузки: '+esc(e.message)+'. Обновите страницу.</span>'; } }
-  finally{ $('#reload').style.opacity='1'; $('#reload').removeAttribute('aria-busy'); }
+  }catch(e){ if(DATA){ render('Нет связи со скриптом, показаны последние сохранённые данные'); } else { $('#boot').innerHTML='<span class="alert">Ошибка загрузки: '+esc(e.message)+'. Обновите страницу.</span>'; } }
 }
 function showLogin(){ $('#boot').style.display='none'; $('#login').style.display='flex'; $('#app').style.display='none'; }
-function showApp(){ $('#boot').style.display='none'; $('#login').style.display='none'; $('#app').style.display='flex'; }
-function loadCache(){ if(!store.get('readKey')) return; try{ const c = JSON.parse(store.get('cache')||'null'); if(c && c.a && c.a.ok && c.days===DAYS){ DATA=c.a; EXTRA=c.x; showApp(); render(); $('#subtitle').textContent = 'Обновляю данные…'; } }catch(e){} }
+function showApp(){ $('#boot').style.display='none'; $('#login').style.display='none'; $('#app').style.display='block'; }
+function loadCache(){ if(!store.get('readKey')) return; try{ const c=JSON.parse(store.get('cache2')||'null'); if(c && c.a && c.a.ok){ DATA=c.a; EXTRA=c.x; showApp(); render('Обновляю данные…'); } }catch(e){} }
 
-/* ---------- render ---------- */
-function render(){
-  document.querySelectorAll('#area button').forEach(b=>{ const on = b.dataset.ar===AREA; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-  $('#acct').innerHTML = ACCTS[AREA].map(([k,t])=>`<button data-a="${k}" class="${k===ACCT?'on':''}">${t}</button>`).join('');
-  document.querySelectorAll('#acct button').forEach(b => b.onclick = () => { ACCT = b.dataset.a; store.set('acct_'+AREA, ACCT); render(); });
-  document.querySelectorAll('#period button').forEach(b=>b.classList.toggle('on', Number(b.dataset.d)===DAYS));
-  document.querySelectorAll('[data-area]').forEach(el => el.hidden = !(el.dataset.area==='both' || el.dataset.area===AREA));
-  const now = new Date();
-  $('#subtitle').textContent = now.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'}) + ' · последние ' + DAYS + ' дней';
-  const R = DATA.records.filter(passAcct);
-  renderHealth(); renderSchedule();
-  if(AREA==='threads'){
-    renderLimit(); renderPrune(); renderKpis(R); renderHero(R); renderLine(R); renderFormats(R); renderDirs(R);
-    renderFails(R); renderPosts(R); renderQueue(); renderChips();
-  } else {
-    renderIgToday(); renderReels(); renderStories(R);
-  }
-  renderLessons(); renderHist();
-  $('#hHist').textContent = AREA==='ig' ? 'История сторис' : 'Вся история Threads';
-  const il = DATA.insights_last;
-  $('#meta').textContent = 'Данные: ' + fmtDate(DATA.generated) + ' PT' + (il ? ' · статистика обновлена ' + fmtDate(il.at) + ' (' + il.updated + ' постов)' : '');
-}
-
-function renderHealth(){
-  const pr = EXTRA && EXTRA.prune || {};
-  const err = ['main','future'].some(a => pr[a] && pr[a].last && (pr[a].last.error || pr[a].last.errors));
-  const il = DATA.insights_last;
-  const fresh = il && (Date.now() - new Date(il.at)) < 3*3600000;
-  const row = (ok, t) => `<div class="hrow"><span class="dot" style="background:${ok?'var(--good)':'var(--warn)'}"></span>${esc(t)}</div>`;
-  $('#health').innerHTML = '<b>Состояние системы</b>' +
-    row(fresh, fresh ? 'Статистика: свежая' : 'Статистика: давно не обновлялась') +
-    row(!!EXTRA && !EXTRA.auto_prune_off, EXTRA ? (EXTRA.auto_prune_off ? 'Авточистка выключена' : 'Авточистка включена') : 'Чистка: нет данных') +
-    row(!err, err ? 'Чистка: есть ошибки' : 'Чистка: без ошибок') +
-    (()=>{ const rl = EXTRA && EXTRA.reels_last; const ok = rl && rl.at && (Date.now()-new Date(rl.at)) < 8*3600000 && !(rl.errors||[]).length; return row(!!ok, ok ? 'Reels: статистика свежая' : (rl && rl.at ? 'Reels: давно не обновлялись или ошибки' : 'Reels: нет данных')); })();
-}
-
-function dayKey(d, tz){ return new Date(d).toLocaleDateString('en-CA',{timeZone:tz}); }
-function renderLimit(){
-  const accs = ACCT==='future' ? ['future'] : ACCT==='pi' ? [] : ACCT==='imm' ? ['main'] : ['main','future'];
-  if(!accs.length){ $('#cLimit').innerHTML = '<span class="lbl">Посты в Threads сегодня</span><div class="empty">У @pabeloglazov_injury нет своего Threads: новости PI уходят в личный Threads.</div>'; return; }
-  const colors = {IMM:'var(--accent)',PI:'var(--accent2)',USA:'var(--warn)',FUT:'var(--purple)','—':'var(--mut)'};
-  let h = '<span class="lbl">Посты в Threads сегодня</span>';
-  accs.forEach(a=>{
-    const tz = a==='future' ? 'Europe/Moscow' : 'America/Los_Angeles';
-    const today = dayKey(Date.now(), tz);
-    const list = DATA.records.filter(r=>r.platform==='threads' && (a==='future' ? r.account==='future' : r.account!=='future') && dayKey(r.at,tz)===today);
-    const qn = (DATA.queue||[]).filter(q=> a==='future' ? q.account==='future' : q.account!=='future').length;
-    const total = list.length + qn, lim = 20;
-    const g = groupBy(list, r=>r.dir);
-    const segs = Object.entries(g).map(([k,v])=>`<div style="width:${(v.length/lim*100).toFixed(1)}%;background:${colors[k]||'var(--mut)'}"></div>`).join('') + (qn?`<div style="width:${(qn/lim*100).toFixed(1)}%;background:var(--line)"></div>`:'');
-    h += `<div style="display:flex;align-items:baseline;gap:8px"><span class="big">${total}</span><span class="mut">из лимита ${lim}${accs.length>1?' · '+(a==='future'?'ФЬЮЧЕ':'@pabeloglazov'):''}</span></div>
-      <div class="stack" aria-hidden="true">${segs}</div>
-      <div class="legend">${Object.entries(g).map(([k,v])=>`<span><i style="background:${colors[k]||'var(--mut)'}"></i>${esc(DIR_RU[k]||k)} ${v.length}</span>`).join('')}${qn?`<span><i style="background:var(--line)"></i>В очереди ${qn}</span>`:''}</div>`;
-  });
-  $('#cLimit').innerHTML = h;
-}
-
-function renderPrune(){
-  const accs = ACCT==='future' ? ['future'] : ACCT==='pi' ? ['main'] : ACCT==='imm' ? ['main'] : ['main','future'];
-  const pr = EXTRA && EXTRA.prune;
-  let h = '<span class="lbl">Чистка постов без комментариев</span>';
-  if(!pr){ $('#cPrune').innerHTML = h + '<div class="empty">Нет данных о чистке.</div>'; return; }
-  accs.forEach(a=>{
-    const p = pr[a] || {}, l = p.last;
-    const name = a==='future' ? 'ФЬЮЧЕ' : '@pabeloglazov';
-    if(!l){ h += `<div class="small mut">${name}: чистка ещё не запускалась, первая в ${p.hour}:00 (${a==='future'?'Москва':'Калифорния'})</div>`; return; }
-    const del = l.deleted||0, kept = l.kept||0, errs = l.errors||0, tot = Math.max(1, del+kept+errs);
-    const pct = Math.round(del/tot*100);
-    h += `<div style="display:flex;align-items:center;gap:16px">
-      <div class="ring" aria-hidden="true" style="background:conic-gradient(var(--warn) 0 ${del/tot*100}%, var(--accent) ${del/tot*100}% ${(del+kept)/tot*100}%, var(--line) ${(del+kept)/tot*100}% 100%)"><div>${pct}%</div></div>
-      <div style="display:flex;flex-direction:column;gap:3px;font-size:13px">
-        <span class="small mut">${name} · ${esc(l.date||'')}</span>
-        <span><b class="num-font" style="font-size:18px">${del}</b> удалено · <b class="num-font" style="font-size:18px">${kept}</b> остались</span>
-        ${errs?`<span class="alert">${errs} не удалось удалить${l.error_sample&&l.error_sample[0]&&/permission/i.test(l.error_sample[0].error)?': у токена нет права на удаление':''}</span>`:''}
-        ${l.error?`<span class="alert">${esc(l.error)}</span>`:''}
-      </div></div>`;
-  });
-  $('#cPrune').innerHTML = h + '<span class="small mut">Каждый день: @pabeloglazov в 6:00 PT, ФЬЮЧЕ в 8:00 по Москве</span>';
-}
-
-const SCHEDULE = [
-  ['5:37','Сторис иммиграции + посты Threads','var(--accent)',['','imm','pi'],'both'],
-  ['5:53','Сторис PI + посты Threads','var(--accent2)',['','imm','pi'],'both'],
-  ['6:00','Чистка личного Threads','var(--mut)',['','imm'],'threads'],
-  ['10:17','Анализ ленты, журнал, стоп-лист, посты','var(--warn)',['','imm'],'threads'],
-  ['21:00','Чистка Threads ФЬЮЧЕ (8:00 МСК)','var(--mut)',['','future'],'threads'],
-  ['21:47','Разбор Reels и выводы для ночной смены','var(--good)',['','imm','pi','future'],'ig'],
-  ['22:13','Сторис ФЬЮЧЕ','var(--purple)',['','future'],'ig'],
-  ['23:07','Threads ФЬЮЧЕ, стоп-лист','var(--purple)',['','future'],'threads'],
-  ['Ночь','Ночная смена: ролик в @pabeloglazov','var(--accent)',['','imm'],'ig'],
-  ['Вс 19:41','Разбор недели: личный','var(--ink2)',['','imm','pi'],'both'],
-  ['Вс 20:23','Разбор недели: ФЬЮЧЕ','var(--ink2)',['','future'],'both']
-];
-function renderSchedule(){
-  const el = AREA==='ig' ? $('#schedIg') : $('#sched');
-  el.innerHTML = SCHEDULE.filter(s=>s[3].includes(ACCT) && (s[4]==='both' || s[4]===AREA)).map(s=>`<div><b>${s[0]}</b><span class="dot" style="background:${s[2]}"></span><span style="color:var(--ink2)">${esc(s[1])}</span></div>`).join('') + '<span class="small mut">Время по Калифорнии' + (AREA==='ig' ? ', статистика Reels собирается каждые 6 часов' : '') + '</span>';
-}
-
-function renderKpis(th){
-  const thV = th.reduce((s,r)=>s+views(r),0);
-  const rep = th.reduce((s,r)=>s+((r.metrics||{}).replies||0),0);
-  const lk = th.reduce((s,r)=>s+((r.metrics||{}).likes||0),0);
-  const dels = th.filter(r=>r.deleted_at).length;
-  const k = [
-    ['Постов', fmtNum(th.length), 'за ' + DAYS + ' дней'],
-    ['Просмотры', fmtNum(thV), 'в среднем '+fmtNum(thV/Math.max(1,th.length))+' на пост'],
-    ['Ответы', fmtNum(rep), 'в среднем '+(rep/Math.max(1,th.length)).toFixed(1)+' на пост'],
-    ['Лайки', fmtNum(lk), 'в среднем '+(lk/Math.max(1,th.length)).toFixed(1)+' на пост'],
-    ['Удалено чисткой', fmtNum(dels), th.length ? Math.round(dels/th.length*100)+'% постов' : '—']
-  ];
-  $('#kpis').innerHTML = k.map(([a,b,c])=>`<div class="card kpi"><span class="lbl">${a}</span><span class="v">${b}</span><span class="s">${c}</span></div>`).join('');
-}
-
-function renderHero(th){
-  const m = th.filter(r=>r.metrics_at);
-  const g = groupBy(m, r=>r.kind);
-  const rows = Object.entries(g).map(([k,v])=>[k, avg(v.map(views)), v.length, avg(v.map(r=>r.score||0))]).sort((a,b)=>b[1]-a[1]);
-  const max = Math.max(1, ...rows.map(r=>r[1]));
-  const col = {bait:'var(--warn)',news:'var(--accent2)',expert:'var(--accent)',release:'var(--purple)',service:'#5FB3B3',ad:'var(--hero-mut)'};
-  const bait = g.bait ? avg(g.bait.map(views)) : 0, exp = g.expert ? avg(g.expert.map(views)) : 0;
-  const ratio = bait && exp ? bait/exp : 0;
-  const title = ratio >= 1.5 ? `Экспертные посты набирают в ${ratio.toFixed(ratio<10?1:0)} раза меньше кликбейта` : (rows.length ? 'Экспертные посты держатся на уровне кликбейта' : 'Пока мало данных');
-  $('#hero').innerHTML = `<div class="l"><span class="small" style="color:var(--hero-mut)">Главная цель обучения</span><span class="t">${esc(title)}</span><span class="s">Система переносит заходы кликбейта на экспертную суть. Разрыв должен сокращаться каждую неделю.</span></div>
-    <div class="r">${rows.length ? rows.map(([k,v,n,s])=>`<div class="hk"><div class="top"><span style="font-weight:600">${esc(KIND_RU[k]||k)}</span><span>${fmtNum(v)} просмотров в среднем · оценка ${s.toFixed(1)} · ${n} постов</span></div><div class="tr"><div style="width:${Math.max(2,v/max*100).toFixed(1)}%;background:${col[k]||'var(--accent)'}"></div></div></div>`).join('') : '<span class="s">Статистика появится после первых публикаций.</span>'}</div>`;
-}
-
-function renderLine(R){
-  const by = {};
-  R.forEach(r=>{ const d = dayKey(r.at,'America/Los_Angeles'); by[d] = by[d] || {th:0, ig:0, n:0}; by[d].n++; if(r.platform==='threads') by[d].th += views(r); else by[d].ig += views(r); });
-  const days = Object.keys(by).sort();
-  const series = [['th','Просмотры Threads',css('--accent')]];
-  $('#lineLegend').innerHTML = series.map(s=>`<span><i style="background:${s[2]}"></i>${s[1]}</span>`).join('');
-  if(days.length < 2){ $('#line').innerHTML = '<div class="empty">Нужно хотя бы два дня данных.</div>'; return; }
-  const W = 1000, H = 220, pl = 48, pr = 12, pt = 12, pb = 28;
-  const max = Math.max(1, ...days.map(d=>by[d].th));
-  const x = i => pl + i*(W-pl-pr)/(days.length-1), y = v => pt + (H-pt-pb)*(1-v/max);
-  const grid = [0,.25,.5,.75,1].map(f=>`<line x1="${pl}" x2="${W-pr}" y1="${y(max*f)}" y2="${y(max*f)}" stroke="${css('--line')}"/><text x="${pl-8}" y="${y(max*f)+4}" text-anchor="end" font-size="11" fill="${css('--mut')}">${fmtNum(max*f)}</text>`).join('');
-  const step = Math.ceil(days.length/8);
-  const xl = days.map((d,i)=> i%step===0 || i===days.length-1 ? `<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="11" fill="${css('--mut')}">${d.slice(8)}.${d.slice(5,7)}</text>` : '').join('');
-  const paths = series.map(([k,,c])=>{ const p = days.map((d,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(by[d][k]).toFixed(1)).join(' '); const dots = days.map((d,i)=>`<circle cx="${x(i)}" cy="${y(by[d][k])}" r="3" fill="${c}"><title>${d}: ${fmtNum(by[d][k])}</title></circle>`).join(''); return `<path d="${p}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/>${dots}`; }).join('');
-  $('#line').innerHTML = `<svg class="line" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Просмотры по дням">${grid}${xl}${paths}</svg>`;
-}
-
-function barRows(entries, max, colorFn){
-  return entries.map(([label,v,n],i)=>`<div class="brow"><span class="k" title="${esc(label)}">${esc(label)}</span><div class="t"><div style="width:${Math.max(2,v/max*100).toFixed(1)}%;background:${colorFn(i)}"></div></div><span class="n">${fmtNum(v)}</span></div>`).join('');
-}
-function renderFormats(th){
-  const g = groupBy(th.filter(r=>r.metrics_at && r.format), r=>r.format);
-  const e = Object.entries(g).map(([k,v])=>[FORMAT_RU[k]||k, avg(v.map(views)), v.length]).sort((a,b)=>b[1]-a[1]);
-  if(!e.length){ $('#fmt').innerHTML = '<div class="empty">Пока нет данных.</div>'; $('#fmtNote').textContent=''; return; }
-  const max = e[0][1];
-  $('#fmt').innerHTML = barRows(e, max, i => i===0 ? 'var(--accent)' : 'var(--accent2)');
-  const second = e[1] ? e[1][1] : 0;
-  $('#fmtNote').textContent = e.length>1 && second ? `«${e[0][0]}» набирает в ${(e[0][1]/second).toFixed(1)} раза больше следующего захода (${e[0][2]} постов)` : '';
-}
-function renderDirs(R){
-  const g = groupBy(R.filter(r=>r.metrics_at && r.platform==='threads' && r.dir), r=>r.dir);
-  const e = Object.entries(g).map(([k,v])=>[k, avg(v.map(views)), v.length]).sort((a,b)=>b[1]-a[1]);
-  if(!e.length){ $('#dirs').innerHTML = '<div class="empty">Пока нет данных.</div>'; $('#dirNote').textContent=''; return; }
-  const max = e[0][1];
-  const col = {USA:'var(--warn)',IMM:'var(--accent)',PI:'var(--accent2)',FUT:'var(--purple)'};
-  $('#dirs').innerHTML = e.map(([k,v,n])=>`<div class="c"><span class="v">${fmtNum(v)}</span><div class="b" style="height:${Math.max(4,v/max*120).toFixed(0)}px;background:${col[k]||'var(--mut)'}"></div><span class="k">${esc(DIR_RU[k]||k)}</span><span class="n">${n} постов</span></div>`).join('');
-  $('#dirNote').textContent = e.length>1 ? `Лучше всего: ${DIR_RU[e[0][0]]||e[0][0]}, слабее всего: ${DIR_RU[e[e.length-1][0]]||e[e.length-1][0]}` : '';
-}
-
-function renderLessons(){
-  if(!EXTRA){ $('#lessons').innerHTML = '<div class="empty">Журнал недоступен.</div>'; $('#learnMeta').textContent=''; return; }
-  const AR = {threads:['Threads',''],feed:['Лента',' p'],stories:['Сторис',' w'],reels:['Reels',' g']};
-  let all = [];
-  lessonScope().forEach(sc => (EXTRA.lessons[sc]||[]).forEach(l => { if(lessonAreas().includes(l.area)) all.push({...l, sc}); }));
-  const order = {threads:0, feed:1, reels:2, stories:3};
-  all.sort((a,b)=>(order[a.area]??9)-(order[b.area]??9));
-  $('#learnMeta').textContent = all.length + ' правил · ' + (AREA==='ig' ? 'Reels разбираются каждый вечер, их читает ночная смена' : 'обновляется каждый день, разбор по воскресеньям');
-  $('#lessons').innerHTML = all.length ? all.map(l=>{ const a = AR[l.area] || [l.area,' p']; return `<div class="lesson"><span class="chip${a[1]}">${esc(a[0])}${lessonScope().length>1?' · '+(l.sc==='future'?'ФЬЮЧЕ':'личный'):''}</span><span class="r">${esc(l.rule)}</span><span class="e">${esc(l.evidence||'')}</span></div>`; }).join('') : '<div class="empty">Правил пока нет: журнал заполнится после первых запусков.</div>';
-}
-
-function renderFails(th){
-  const dels = th.filter(r=>r.deleted_at).sort((a,b)=>new Date(b.deleted_at)-new Date(a.deleted_at));
-  $('#delMeta').textContent = dels.length + ' за ' + DAYS + ' дней';
-  if(!dels.length){ $('#delKinds').innerHTML=''; $('#delList').innerHTML = '<div class="empty">Удалённых постов нет.</div>'; }
-  else{
-    const g = groupBy(dels, r=>FORMAT_RU[r.format]||r.format||KIND_RU[r.kind]||r.kind);
-    const e = Object.entries(g).map(([k,v])=>[k, v.length, v.length]).sort((a,b)=>b[1]-a[1]).slice(0,6);
-    $('#delKinds').innerHTML = '<span class="small mut">Чаще всего удаляются заходы:</span>' + barRows(e, e[0][1], ()=> 'var(--warn)');
-    $('#delList').innerHTML = dels.slice(0,6).map(r=>`<div class="post bad"><span class="sc">${fmtNum(views(r))}</span><div><div class="tx">${esc(r.text||r.title||'')}</div><div class="mt">${esc(KIND_RU[r.kind]||r.kind||'')} · ${esc(DIR_RU[r.dir]||r.dir||'')} · ${esc(FORMAT_RU[r.format]||r.format||'')} · 0 ответов · удалён ${fmtDate(r.deleted_at)}</div></div></div>`).join('');
-  }
-  const items = [];
-  if(EXTRA) lessonScope().forEach(sc => (EXTRA.stop[sc]||[]).forEach(s => items.push({...s, sc})));
-  $('#stop').innerHTML = items.length ? items.map(s=>`<div class="lesson"><div class="row" style="justify-content:space-between"><span class="chip w">до ${esc(s.until||'—')}</span>${lessonScope().length>1?`<span class="small mut">${s.sc==='future'?'ФЬЮЧЕ':'личный'}</span>`:''}</div><span class="r">${esc(s.topic)}${s.hook?` <span class="mut">· ${esc(s.hook)}</span>`:''}</span><span class="e">${esc(s.reason||'')}</span></div>`).join('') : '<div class="empty">Стоп-лист пуст. Тема попадает сюда, если её посты удалили за 0 комментариев 2 раза и больше за 30 дней.</div>';
-}
-
-function postCard(r, bad){
-  const where = r.platform==='ig' ? 'Сторис' : (KIND_RU[r.kind]||'Threads');
-  return `<div class="post${bad?' bad':''}"><span class="sc">${r.metrics_at ? (r.score||0).toLocaleString('ru-RU') : '—'}</span><div><div class="tx">${esc(r.text||r.title||r.name||'')}</div><div class="mt">${esc(where)} · ${esc(DIR_RU[r.dir]||r.dir||'')} · ${esc(FORMAT_RU[r.format]||r.tag||r.format||'')} · ${fmtNum(views(r))} просмотров · ${fmtNum((r.metrics||{}).replies)} ответов${r.deleted_at?' · удалён':''}</div></div></div>`;
-}
-function renderPosts(R){
-  const ms = R.filter(r=>r.metrics_at && r.platform==='threads').sort((a,b)=>(b.score||0)-(a.score||0));
-  $('#top').innerHTML = ms.length ? ms.slice(0,5).map(r=>postCard(r,false)).join('') : '<div class="empty">Пока нет данных.</div>';
-  $('#bottom').innerHTML = ms.length ? ms.slice(-5).reverse().map(r=>postCard(r,true)).join('') : '<div class="empty">Пока нет данных.</div>';
-}
-
-function renderQueue(){
-  const Q = (DATA.queue||[]);
-  const main = Q.filter(q=>q.account!=='future').length, fut = Q.filter(q=>q.account==='future').length;
-  const box = (t,n,s) => `<div style="border-radius:14px;background:var(--soft);padding:14px;display:flex;flex-direction:column;gap:2px"><span class="small mut">${t}</span><span class="num-font" style="font-size:28px;font-weight:700">${n}</span><span class="small mut">${s}</span></div>`;
-  $('#qCounts').innerHTML = (ACCT!=='future' ? box('@pabeloglazov', main, 'до 22:00 PT') : '') + (ACCT==='' || ACCT==='future' ? box('ФЬЮЧЕ', fut, 'до 23:00 по Москве') : '');
-  const list = Q.filter(passQueue).slice(0,6);
-  $('#qList').innerHTML = list.length ? list.map(q=>`<div class="tpost"><div class="who">${q.account==='future'?'ФЬЮЧЕ · ':''}${esc(KIND_RU[q.kind]||q.kind||'')} ${q.dir?`<span class="tag ${esc(q.dir)}">${esc(q.dir)}</span>`:''} ${q.format?'· '+esc(FORMAT_RU[q.format]||q.format):''}</div><div>${esc(q.text)}</div></div>`).join('') + (Q.filter(passQueue).length>6?`<span class="small mut">и ещё ${Q.filter(passQueue).length-6}</span>`:'') : '<div class="empty">Очередь пуста: новые посты появятся после утренних задач.</div>';
-}
-
-function renderStories(ig){
-  const m = ig.filter(r=>r.metrics_at);
-  const a = avg(m.map(views));
-  $('#stKpi').innerHTML = `<div><div class="num-font" style="font-size:28px;font-weight:700">${fmtNum(ig.length)}</div><div class="small mut">кадров за ${DAYS} дней</div></div><div><div class="num-font" style="font-size:28px;font-weight:700;color:${a<10?'var(--warn-ink)':'var(--ink)'}">${a<10?a.toFixed(1):fmtNum(a)}</div><div class="small mut">просмотров на кадр</div></div>`;
-  const g = groupBy(m, r=>r.tag);
-  const e = Object.entries(g).map(([k,v])=>[k, avg(v.map(views)), v.length]).sort((x,y)=>y[1]-x[1]).slice(0,8);
-  $('#stTags').innerHTML = e.length ? barRows(e, Math.max(1,e[0][1]), i=> i===0?'var(--warn)':'var(--warn-line)') : '<div class="empty">Нет сторис с метриками.</div>';
-  $('#stNote').textContent = ig.length && a < 10 ? 'Сторис почти не смотрят, поэтому выводы по рубрикам пока случайны. Нужен рост подписчиков аккаунта или публикация в основной.' : '';
-  document.getElementById('stories').classList.toggle('warncard', !!(ig.length && a < 10));
-}
-
-const COLS = [['at','Дата'],['platform','Где'],['dir','Тема'],['format','Заход'],['text','Текст'],['views','Просмотры'],['likes','Лайки'],['replies','Ответы'],['score','Оценка']];
-function rowHtml(r){
-  const m = r.metrics||{};
-  const where = r.platform==='ig' ? `Сторис ${r.account==='pi'?'injury':r.account==='future'?'ФЬЮЧЕ':'main'}` : `Threads${r.account==='future'?' ФЬЮЧЕ':''}`;
-  return `<tr class="${r.deleted_at?'del':''}"><td class="n">${fmtDate(r.at)}</td><td><span class="tag">${where}</span>${r.deleted_at?' <span class="tag x">удалён</span>':''}</td><td>${r.dir?`<span class="tag ${esc(r.dir)}">${esc(r.dir)}</span>`:''}</td><td>${esc(FORMAT_RU[r.format]||r.format||KIND_RU[r.kind]||r.kind||'')}</td><td class="txt">${esc((r.tag?r.tag+' · ':'')+(r.title||r.text||r.name||''))}</td><td class="n">${fmtNum(views(r))}</td><td class="n">${fmtNum(m.likes)}</td><td class="n">${fmtNum(m.replies)}</td><td class="n"><b>${r.metrics_at?(r.score||0):'—'}</b></td></tr>`;
-}
-function renderHist(){
-  if(!DATA) return;
-  const q = $('#q').value.toLowerCase(), fd = $('#fDel').value;
-  let rows = DATA.records.filter(r=>passAcct(r) && (!fd||(fd==='del'?!!r.deleted_at:!r.deleted_at)) && (!q||((r.title||'')+(r.text||'')+(r.tag||'')+(r.dir||'')).toLowerCase().includes(q)));
-  const val = (r,k) => k==='at' ? new Date(r.at).getTime() : k==='views' ? views(r) : (k in r ? r[k] : (r.metrics||{})[k]||0);
-  rows.sort((a,b)=>{ const va=val(a,sortKey), vb=val(b,sortKey); return (va>vb?1:va<vb?-1:0)*sortDir; });
-  $('#hCount').textContent = rows.length + ' записей';
-  $('#hist').innerHTML = '<thead><tr>'+COLS.map(c=>`<th data-k="${c[0]}" scope="col">${c[1]}${sortKey===c[0]?(sortDir>0?' ▲':' ▼'):''}</th>`).join('')+'</tr></thead><tbody>'+(rows.length?rows.slice(0,400).map(rowHtml).join(''):'<tr><td colspan="9" class="mut">Ничего не найдено</td></tr>')+'</tbody>';
-  document.querySelectorAll('#hist th').forEach(th=>th.onclick=()=>{ const k=th.dataset.k; sortDir = sortKey===k ? -sortDir : -1; sortKey=k; renderHist(); });
-}
-
-/* ---------- Instagram: Reels ---------- */
+/* ---------- helpers ---------- */
+const views = r => { const m=r.metrics||{}; return r.views!=null ? r.views : (m.views!=null ? m.views : (m.reach||0)); };
+const isFut = r => r.account==='future';
+function threads(scope, days){ return (DATA.records||[]).filter(r=>r.platform==='threads' && (scope==='future'?isFut(r):!isFut(r)) && new Date(r.at).getTime()>=since(days)); }
+function stories(scope, days){ return (DATA.records||[]).filter(r=>r.platform==='ig' && (scope==='future'?isFut(r):!isFut(r)) && new Date(r.at).getTime()>=since(days)); }
 const rWatch = r => r.avg_watch_ms!=null ? r.avg_watch_ms/1000 : (r.avg_watch_s||0);
-const rEng = r => r.eng_rate!=null ? Number(r.eng_rate) : (r.views ? ((r.likes||0)+(r.comments||0)*3+(r.shares||0)*4+(r.saved||0)*4)/r.views*100 : 0);
-const rMeasured = r => !!r.metrics_at && r.views!=null;
-const ACC_RU = {imm:'@pabeloglazov', pi:'@pabeloglazov_injury', future:'ФЬЮЧЕ'};
-function reelsList(){
-  const L = (EXTRA && EXTRA.reels) || [], since = Date.now() - DAYS*864e5;
-  return L.filter(r => (!ACCT || r.account===ACCT) && new Date(r.at).getTime() >= since);
+const rEng = r => r.eng_rate!=null ? Number(r.eng_rate) : 0;
+const rMeas = r => !!r.metrics_at && r.views!=null;
+function reels(acc, days){ return ((EXTRA&&EXTRA.reels)||[]).filter(r=>(!acc||r.account===acc) && new Date(r.at).getTime()>=since(days)); }
+function cls(rule){ return /провал|не работ|не заход|не набира|хуже|слаб|избега|не писать|не стоит|удаля|теря|ноль|0 комм|0 ответ|НЕ начинать/i.test(rule) ? 'bad' : (/отста|ЦЕЛЬ/i.test(rule) ? 'lag' : 'good'); }
+const KINDRU = {good:'Работает',bad:'Не работает',lag:'Цель и отставание'};
+function lessonHtml(l, showArea){ const k=cls(l.rule||''); return `<div class="lesson ${k}"><div class="tags"><span class="chip">${KINDRU[k]}</span>${showArea?`<span class="chip">${esc(AREA[l.area]||l.area)}</span>`:''}</div><span class="r">${esc(l.rule)}</span>${l.evidence?`<span class="e">${esc(l.evidence)}</span>`:''}</div>`; }
+const segBtns = (items, cur, act, extra='') => `<div class="seg ${extra}" role="group">${items.map(([k,t])=>`<button data-act="${act}" data-v="${esc(k)}" class="${String(k)===String(cur)?'on':''}" aria-pressed="${String(k)===String(cur)}">${esc(t)}</button>`).join('')}</div>`;
+const barRows = (rows, color) => { const mx=Math.max(1,...rows.map(r=>r.v)); return rows.map((r,i)=>`<div class="brow"><span class="k" title="${esc(r.k)}">${esc(r.k)} <span style="color:var(--mut)">· ${num(r.n)}</span></span><div class="t"><div style="width:${Math.max(2,r.v/mx*100).toFixed(1)}%;background:${color(i)}"></div></div><span class="n">${num(r.v)}</span></div>`).join(''); };
+
+/* ---------- screens ---------- */
+function scrOverview(){
+  const d=S.days, Tp=threads('pavel',d), Tf=threads('future',d), Rm=reels('imm',d).filter(rMeas), del=Tp.filter(r=>r.deleted_at).length;
+  const tile = (cls_,label,v,n,go) => `<button class="tile ${cls_}" data-act="go" data-v="${go}"><span style="display:flex;justify-content:space-between;width:100%"><span class="l">${label}</span>${ICON.up}</span><span class="v">${v}</span><span class="n">${n}</span></button>`;
+  const tv=sum(Tp,views), fv=sum(Tf,views), rv=sum(Rm,r=>r.views);
+  const bt = Tp.filter(r=>r.metrics_at).sort((a,b)=>views(b)-views(a))[0];
+  const br = Rm.slice().sort((a,b)=>b.views-a.views)[0];
+  const les = ((EXTRA&&EXTRA.lessons&&EXTRA.lessons.pavel)||[]);
+  const ovl = les.filter(l=>l.area==='reels').slice(0,1).concat(les.filter(l=>l.area==='threads').slice(0,2));
+  return `
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px">
+    ${tile('acc','Threads · личный',num(tv),plural(Tp.length,'пост','поста','постов')+' · в среднем '+num(tv/Math.max(1,Tp.length)),'th:pavel')}
+    ${tile('','Threads · ФЬЮЧЕ',num(fv),plural(Tf.length,'пост','поста','постов')+' · в среднем '+num(fv/Math.max(1,Tf.length)),'th:future')}
+    ${tile('','Reels · @pabeloglazov',num(rv),plural(Rm.length,'ролик','ролика','роликов')+' · досмотр '+fx(avg(Rm.map(rWatch)))+' с','ig:imm')}
+    ${tile('','Удалено чисткой',num(del),'личный Threads, постов без комментариев','th:pavel')}
+  </div>
+  <div class="row">
+    <section class="card" style="flex:2 1 520px"><h2>Лучшее за ${d} дней</h2>
+      <div class="row" style="gap:12px">
+        ${bt?`<div style="flex:1 1 260px;min-width:0;background:#141414;color:#F7F7F5;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px;justify-content:space-between;min-height:180px"><div style="display:flex;justify-content:space-between;gap:8px"><span class="chip" style="background:rgba(255,255,255,.14)">Threads · личный</span><span style="font-size:12px;color:#C9C9C4">${num((bt.metrics||{}).replies)} ответов</span></div><span style="font-size:15px;line-height:1.4">${esc((bt.text||'').slice(0,220))}</span><span style="font-size:26px;font-weight:600">${num(views(bt))} <span style="font-size:13px;font-weight:400;color:#C9C9C4">просмотров</span></span></div>`:''}
+        ${br?`<a href="${esc(br.permalink||'#')}" target="_blank" rel="noopener" style="text-decoration:none;flex:1 1 260px;min-width:0;background:var(--acc);color:var(--accInk);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:14px;justify-content:space-between;min-height:180px"><div style="display:flex;justify-content:space-between;gap:8px"><span class="chip">Reels · @pabeloglazov</span><span style="font-size:12px">досмотр ${fx(rWatch(br))} с</span></div><span style="font-size:15px;line-height:1.4">${esc((br.hook||br.caption||'').split('\n')[0].slice(0,200))}</span><span style="font-size:26px;font-weight:600">${num(br.views)} <span style="font-size:13px;font-weight:400">просмотров</span></span></a>`:''}
+      </div>
+    </section>
+    <section class="card" style="flex:1 1 300px"><h3>Расписание на день</h3><div class="sched">${SCHED.map(s=>`<div><b>${s[0]}</b><i class="dot" style="background:${s[2]};width:8px;height:8px"></i><span>${esc(s[1])}</span></div>`).join('')}</div><span class="sub">Время по Калифорнии</span></section>
+  </div>
+  <section class="card"><div class="hd"><h2>Свежие выводы системы</h2><button class="btn ghost" data-act="go" data-v="jr">Весь журнал</button></div><div class="lessons">${ovl.map(l=>lessonHtml(l)).join('')||'<div class="empty">Журнал пуст.</div>'}</div></section>`;
 }
-const fx = (n,d=1) => (Math.round((n||0)*10**d)/10**d).toLocaleString('ru-RU');
-function renderIgToday(){
-  const rl = EXTRA && EXTRA.reels_last;
-  let h = '<span class="lbl">Сбор статистики Reels</span>';
-  if(!rl || !rl.at) h += '<div class="empty">Статистика роликов ещё не собиралась.</div>';
-  else h += `<div style="display:flex;align-items:baseline;gap:8px"><span class="big">${fmtNum(rl.total||rl.seen||0)}</span><span class="mut">роликов отслеживается</span></div>
-    <div class="sync"><span>Последний сбор: ${fmtDate(rl.at)} PT</span><span>Обновлено метрик: ${fmtNum(rl.updated||0)}</span>${(rl.errors||[]).length?`<span class="alert">Ошибки: ${esc((rl.errors||[]).slice(0,2).map(e=>e.error||e).join('; '))}</span>`:'<span style="color:var(--good)">Без ошибок</span>'}</div>`;
-  $('#cSync').innerHTML = h;
-  const all = ((EXTRA && EXTRA.reels) || []).filter(r=>r.account==='imm' && r.source==='night').sort((a,b)=>new Date(b.at)-new Date(a.at));
-  const last = all[0];
-  let n = '<span class="lbl">Ночная смена</span>';
-  if(ACCT && ACCT!=='imm') n += '<div class="empty">Ночная смена публикует только в @pabeloglazov.</div>';
-  else if(!last) n += '<div class="empty">Роликов ночной смены пока нет.</div>';
-  else { const wk = all.filter(r=>Date.now()-new Date(r.at) < 7*864e5).length;
-    n += `<div style="display:flex;align-items:baseline;gap:8px"><span class="big">${wk}</span><span class="mut">роликов за 7 дней</span></div>
-      <div class="sync"><span>Последний: ${fmtDate(last.at)}${last.permalink?` · <a href="${esc(last.permalink)}" target="_blank" rel="noopener">открыть</a>`:''}</span><span style="color:var(--ink)">${esc((last.hook||last.caption||'').split('\n')[0].slice(0,110))}</span>${rMeasured(last)?`<span>${fmtNum(last.views)} просмотров · досмотр ${fx(rWatch(last))} с</span>`:''}<span class="small mut">Перед каждым сценарием читает выводы по Reels</span></div>`; }
-  $('#cNight').innerHTML = n;
-}
-function reelCard(r, bad){
-  const cap = (r.hook || r.caption || '').split('\n')[0].slice(0,170);
-  const img = r.thumb ? `<img class="th" src="${esc(r.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.visibility='hidden'">` : '<div class="th"></div>';
-  const meta = [RSRC[r.source]||'', !ACCT ? ACC_RU[r.account] : '', r.format && r.format!=='—' ? (TOPIC_RU[r.format]||r.format) : '', fmtDate(r.at)].filter(Boolean).map(esc).join(' · ');
-  return `<div class="reel${bad?' bad':''}">${img}<div style="min-width:0"><div class="tx">${esc(cap)||'<span class="mut">без описания</span>'}</div>
-    <div class="nums"><span><b>${fmtNum(r.views)}</b> просм.</span><span><b>${fx(rWatch(r))} с</b> досмотр</span><span><b>${fx(rEng(r))}%</b> вовл.</span><span>${fmtNum(r.shares)} репостов · ${fmtNum(r.saved)} сохр.</span></div>
-    <div class="mt">${meta}${r.permalink?` · <a href="${esc(r.permalink)}" target="_blank" rel="noopener">Открыть</a>`:''}</div></div></div>`;
-}
-let rSortKey = 'views', rSortDir = -1;
-function renderReels(){
-  const L = reelsList(), M = L.filter(rMeasured);
-  if(!EXTRA || !EXTRA.reels){
-    ['#rKpis','#rLine','#rVs','#rTopics','#rTop','#rBottom'].forEach(id=>$(id).innerHTML='');
-    $('#rHero').innerHTML = '<div class="l"><span class="t">Данные Reels недоступны</span><span class="s">Скрипт не отдал статистику роликов. Обновите страницу позже.</span></div>';
-    $('#rTable').innerHTML=''; $('#rCount').textContent=''; return;
-  }
-  const sum = (a,f) => a.reduce((s,r)=>s+(f(r)||0),0);
-  const night = L.filter(r=>r.source==='night').length;
-  const k = [
-    ['Роликов', fmtNum(L.length), night ? `${night} ночная смена · ${L.length-night} ручных` : `за ${DAYS} дней`],
-    ['Просмотры', fmtNum(sum(M,r=>r.views)), 'в среднем ' + fmtNum(sum(M,r=>r.views)/Math.max(1,M.length)) + ' на ролик'],
-    ['Средний досмотр', fx(avg(M.map(rWatch))) + ' с', 'сколько секунд смотрят ролик'],
-    ['Вовлечённость', fx(avg(M.map(rEng))) + '%', 'лайки, комменты, репосты, сохранения'],
-    ['Репосты и сохранения', fmtNum(sum(M,r=>r.shares)) + ' / ' + fmtNum(sum(M,r=>r.saved)), 'главные сигналы для охвата']
-  ];
-  $('#rKpis').innerHTML = k.map(([a,b,c])=>`<div class="card kpi"><span class="lbl">${a}</span><span class="v">${b}</span><span class="s">${c}</span></div>`).join('');
+const SCHED = [['5:37','Сторис иммиграции и посты Threads','var(--ink)'],['5:53','Сторис PI и посты Threads','var(--ink2)'],['6:00','Чистка личного Threads','var(--mut)'],['10:17','Анализ ленты, журнал, стоп-лист','var(--warn)'],['21:00','Чистка Threads ФЬЮЧЕ','var(--mut)'],['21:47','Разбор Reels и конкурентов','#9A8660'],['22:13','Сторис ФЬЮЧЕ','var(--purple)'],['23:07','Threads ФЬЮЧЕ','var(--purple)'],['Ночь','Ночная смена: ролики','var(--ink)']];
 
-  // hero: night vs manual
-  const g = groupBy(M, r=>r.source||'manual');
-  const rows = Object.entries(g).map(([kk,v])=>[kk, avg(v.map(r=>r.views)), v.length, avg(v.map(rWatch)), avg(v.map(rEng))]).sort((a,b)=>b[1]-a[1]);
-  const mx = Math.max(1, ...rows.map(r=>r[1]));
-  const gn = g.night ? avg(g.night.map(r=>r.views)) : 0, gm = g.manual ? avg(g.manual.map(r=>r.views)) : 0;
-  let title, sub;
-  if(gn && gm){ const ratio = gm/gn; title = ratio >= 1.2 ? `Ночная смена набирает в ${fx(ratio)} раза меньше ручных роликов` : (ratio <= 0.83 ? `Ночная смена обгоняет ручные ролики в ${fx(1/ratio)} раза` : 'Ночная смена догнала ручные ролики'); sub = 'Каждый вечер система разбирает ролики и пишет выводы, а ночная смена учитывает их в следующих сценариях. Разрыв должен сокращаться.'; }
-  else if(M.length){ title = `В среднем ${fmtNum(avg(M.map(r=>r.views)))} просмотров на ролик`; sub = 'Выводы по роликам обновляются каждый вечер.'; }
-  else { title = 'Пока нет роликов со статистикой'; sub = 'Статистика собирается каждые 6 часов.'; }
-  const col = {night:'var(--accent)', manual:'var(--warn)'};
-  $('#rHero').innerHTML = `<div class="l"><span class="small" style="color:var(--hero-mut)">Reels: главное</span><span class="t">${esc(title)}</span><span class="s">${esc(sub)}</span></div>
-    <div class="r">${rows.map(([kk,v,n,w,e])=>`<div class="hk"><div class="top"><span style="font-weight:600">${esc(RSRC[kk]||kk)}</span><span>${fmtNum(v)} просмотров · досмотр ${fx(w)} с · вовл. ${fx(e)}% · ${n} роликов</span></div><div class="tr"><div style="width:${Math.max(2,v/mx*100).toFixed(1)}%;background:${col[kk]||'var(--accent2)'}"></div></div></div>`).join('')}</div>`;
-
-  // line by day
-  const by = {};
-  M.forEach(r=>{ const d = dayKey(r.at,'America/Los_Angeles'); by[d] = by[d] || {night:0, manual:0}; by[d][r.source==='night'?'night':'manual'] += r.views||0; });
-  const days = Object.keys(by).sort();
-  const series = [['manual','Ручные',css('--warn')],['night','Ночная смена',css('--accent')]].filter(sr=>M.some(r=>(r.source==='night'?'night':'manual')===sr[0]));
-  $('#rLegend').innerHTML = series.map(sr=>`<span><i style="background:${sr[2]}"></i>${sr[1]}</span>`).join('');
-  if(days.length < 2) $('#rLine').innerHTML = '<div class="empty">Нужно хотя бы два дня с роликами.</div>';
-  else {
-    const W = 1000, H = 220, pl = 48, pr = 12, pt = 12, pb = 28;
-    const max = Math.max(1, ...days.map(d=>Math.max(by[d].night, by[d].manual)));
-    const x = i => pl + i*(W-pl-pr)/(days.length-1), y = v => pt + (H-pt-pb)*(1-v/max);
-    const grid = [0,.25,.5,.75,1].map(f=>`<line x1="${pl}" x2="${W-pr}" y1="${y(max*f)}" y2="${y(max*f)}" stroke="${css('--line')}"/><text x="${pl-8}" y="${y(max*f)+4}" text-anchor="end" font-size="11" fill="${css('--mut')}">${fmtNum(max*f)}</text>`).join('');
-    const step = Math.ceil(days.length/8);
-    const xl = days.map((d,i)=> i%step===0 || i===days.length-1 ? `<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="11" fill="${css('--mut')}">${d.slice(8)}.${d.slice(5,7)}</text>` : '').join('');
-    const paths = series.map(([kk,nm,c])=>`<path d="${days.map((d,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(by[d][kk]).toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/>` + days.map((d,i)=>`<circle cx="${x(i)}" cy="${y(by[d][kk])}" r="3" fill="${c}"><title>${d} · ${nm}: ${fmtNum(by[d][kk])}</title></circle>`).join('')).join('');
-    $('#rLine').innerHTML = `<svg class="line" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Просмотры роликов по дням">${grid}${xl}${paths}</svg>`;
-  }
-
-  // vs cards
-  if(!rows.length){ $('#rVs').innerHTML = '<div class="empty">Пока нет данных.</div>'; $('#rVsNote').textContent=''; }
-  else {
-    const best = rows[0][0];
-    $('#rVs').innerHTML = ['manual','night'].filter(kk=>g[kk]).map(kk=>{ const v=g[kk];
-      return `<div class="c${kk===best && rows.length>1?' win':''}"><h3><span>${RSRC[kk]}</span><span class="small mut">${v.length} роликов</span></h3>
-        <div class="m"><span>Просмотры</span><b>${fmtNum(avg(v.map(r=>r.views)))}</b></div>
-        <div class="m"><span>Досмотр</span><b>${fx(avg(v.map(rWatch)))} с</b></div>
-        <div class="m"><span>Вовлечённость</span><b>${fx(avg(v.map(rEng)))}%</b></div>
-        <div class="m"><span>Репосты</span><b>${fx(avg(v.map(r=>r.shares||0)))}</b></div>
-        <div class="m"><span>Сохранения</span><b>${fx(avg(v.map(r=>r.saved||0)))}</b></div></div>`; }).join('');
-    $('#rVsNote').textContent = rows.length>1 ? '' : (ACCT && ACCT!=='imm' ? 'Ночная смена публикует только в @pabeloglazov.' : '');
-  }
-
-  // topics
-  const T = groupBy(M.filter(r=>r.format && r.format!=='—'), r=>r.format);
-  const te = Object.entries(T).map(([kk,v])=>[TOPIC_RU[kk]||kk, avg(v.map(r=>r.views)), v.length]).sort((a,b)=>b[1]-a[1]);
-  if(!te.length){ $('#rTopics').innerHTML = '<div class="empty">Темы размечены только у роликов ночной смены.</div>'; $('#rTopicsNote').textContent=''; }
-  else { $('#rTopics').innerHTML = barRows(te, te[0][1], i => i===0 ? 'var(--accent)' : 'var(--accent2)');
-    $('#rTopicsNote').textContent = (te.length>1 ? `Лучше всего: ${te[0][0]} (${te[0][2]} роликов), слабее всего: ${te[te.length-1][0]} (${te[te.length-1][2]}). ` : '') + 'Темы ночной смены.'; }
-
-  // top / bottom
-  const sorted = M.slice().sort((a,b)=>(b.views||0)-(a.views||0));
-  $('#rTop').innerHTML = sorted.length ? sorted.slice(0,5).map(r=>reelCard(r,false)).join('') : '<div class="empty">Пока нет данных.</div>';
-  const old = sorted.filter(r=>Date.now()-new Date(r.at) > 2*864e5);
-  $('#rBottom').innerHTML = old.length > 5 ? old.slice(-5).reverse().map(r=>reelCard(r,true)).join('') : '<div class="empty">Мало роликов старше 2 дней.</div>';
-
-  renderReelTable(L);
-}
-const RCOLS = [['at','Дата'],['source','Кто'],['format','Тема'],['caption','Ролик'],['views','Просмотры'],['watch','Досмотр, с'],['eng','Вовл., %'],['shares','Репосты'],['saved','Сохр.']];
-function renderReelTable(L){
-  const val = (r,k) => k==='at' ? new Date(r.at).getTime() : k==='watch' ? rWatch(r) : k==='eng' ? rEng(r) : (r[k]==null ? -1 : r[k]);
-  const rows = L.slice().sort((a,b)=>{ const va=val(a,rSortKey), vb=val(b,rSortKey); return (va>vb?1:va<vb?-1:0)*rSortDir; });
-  $('#rCount').textContent = rows.length + ' роликов за ' + DAYS + ' дней';
-  $('#rTable').innerHTML = '<thead><tr>' + RCOLS.map(c=>`<th data-k="${c[0]}" scope="col">${c[1]}${rSortKey===c[0]?(rSortDir>0?' ▲':' ▼'):''}</th>`).join('') + '</tr></thead><tbody>' +
-    (rows.length ? rows.slice(0,300).map(r=>{ const m = rMeasured(r); const cap = (r.hook||r.caption||'').split('\n')[0].slice(0,140);
-      return `<tr><td class="n">${fmtDate(r.at)}</td><td><span class="tag${r.source==='night'?' IMM':''}">${esc(RSRC[r.source]||'Ручные')}</span>${!ACCT?`<div class="small mut" style="margin-top:4px">${esc(ACC_RU[r.account]||'')}</div>`:''}</td><td>${r.format && r.format!=='—' ? esc(TOPIC_RU[r.format]||r.format) : ''}</td><td class="txt">${r.permalink?`<a href="${esc(r.permalink)}" target="_blank" rel="noopener">${esc(cap)||'без описания'}</a>`:esc(cap)}</td><td class="n"><b>${m?fmtNum(r.views):'—'}</b></td><td class="n">${m?fx(rWatch(r)):'—'}</td><td class="n">${m?fx(rEng(r)):'—'}</td><td class="n">${m?fmtNum(r.shares):'—'}</td><td class="n">${m?fmtNum(r.saved):'—'}</td></tr>`; }).join('')
-    : '<tr><td colspan="9" class="mut">Роликов за этот период нет</td></tr>') + '</tbody>';
-  document.querySelectorAll('#rTable th').forEach(th=>th.onclick=()=>{ const k=th.dataset.k; rSortDir = rSortKey===k ? -rSortDir : -1; rSortKey=k; renderReelTable(reelsList()); });
+function scrThreads(){
+  const sc=S.thAcc, d=S.days, T=threads(sc,d), M=T.filter(r=>r.metrics_at), v=sum(T,views), rep=sum(T,r=>(r.metrics||{}).replies);
+  const del=T.filter(r=>r.deleted_at).length, acc=sc==='future'?'future':'main';
+  const pr=EXTRA&&EXTRA.prune&&EXTRA.prune[acc]&&EXTRA.prune[acc].last;
+  const q=(DATA.queue||[]).filter(x=> sc==='future'?x.account==='future':x.account!=='future').length;
+  const g={}; M.forEach(r=>{ const k=r.kind||'—'; (g[k]=g[k]||[]).push(r); });
+  const kinds=Object.entries(g).map(([k,a])=>({k,n:a.length,v:avg(a.map(views))})).sort((a,b)=>b.v-a.v); const kmax=Math.max(1,...kinds.map(x=>x.v));
+  const ratio = g.bait&&g.expert ? avg(g.bait.map(views))/Math.max(1,avg(g.expert.map(views))) : 0;
+  const kcol={bait:'var(--acc)',news:'#8FA8FF',expert:'#FFFFFF',release:'#C9A6F5',service:'#7FD1C7',ad:'#9C9C96'};
+  const gf={}; M.filter(r=>r.format).forEach(r=>{ (gf[r.format]=gf[r.format]||[]).push(r); });
+  const fmts=Object.entries(gf).filter(([k,a])=>a.length>=5).map(([k,a])=>({k:FMT[k]||k,n:a.length,v:avg(a.map(views))})).sort((a,b)=>b.v-a.v).slice(0,7);
+  const gd={}; M.filter(r=>r.dir).forEach(r=>{ (gd[r.dir]=gd[r.dir]||[]).push(r); });
+  const dirs=Object.entries(gd).map(([k,a])=>({k,n:a.length,v:avg(a.map(views))})).sort((a,b)=>b.v-a.v); const dmax=Math.max(1,...dirs.map(x=>x.v));
+  const les=((EXTRA&&EXTRA.lessons&&EXTRA.lessons[sc])||[]).filter(l=>l.area==='threads'||l.area==='feed');
+  const sorted=M.slice().sort((a,b)=>S.postTab==='top'?views(b)-views(a):views(a)-views(b)).filter(r=>S.postTab==='top'||Date.now()-new Date(r.at)>2*864e5).slice(0,6);
+  const stop=(EXTRA&&EXTRA.stop&&EXTRA.stop[sc])||[];
+  return `
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px">
+    <div class="tile"><span class="l">Постов</span><span class="v">${num(T.length)}</span><span class="n">за ${d} дней · ответов ${num(rep)}</span></div>
+    <div class="tile acc"><span class="l">Просмотры</span><span class="v">${num(v)}</span><span class="n">в среднем ${num(v/Math.max(1,M.length))} на пост</span></div>
+    <div class="tile"><span class="l">Удалено чисткой</span><span class="v">${num(del)}</span><span class="n">постов без комментариев</span></div>
+    <div class="tile"><span class="l">Последняя чистка</span><span class="v">${pr?num(pr.deleted||0)+' / '+num(pr.checked||0):'—'}</span><span class="n">${pr?'удалено из проверенных '+dte(pr.at||pr.date)+(pr.errors?', ошибок '+pr.errors:''):'ещё не запускалась'}</span></div>
+    <div class="tile"><span class="l">В очереди</span><span class="v">${num(q)}</span><span class="n">${sc==='future'?'до 23:00 по Москве':'до 22:00 по Калифорнии'}</span></div>
+  </div>
+  <section class="hero"><div class="l"><span>Главная цель обучения</span><h2>${ratio>=1.5?'Экспертные посты набирают в '+fx(ratio)+' раза меньше кликбейта':(ratio?'Экспертные посты держатся на уровне кликбейта':'Пока мало данных по типам постов')}</h2><span>Система переносит заходы кликбейта на экспертную суть. Разрыв должен сокращаться каждую неделю.</span></div>
+    <div class="r">${kinds.map(k=>`<div class="hk"><div class="top"><span style="font-weight:600">${esc(KIND[k.k]||k.k)}</span><span>${num(k.v)} просмотров в среднем · ${plural(k.n,'пост','поста','постов')}</span></div><div class="tr"><div class="${k.k==='bait'?'hatch':''}" style="width:${Math.max(2,k.v/kmax*100).toFixed(1)}%;background-color:${kcol[k.k]||'#C3C8CF'}"></div></div></div>`).join('')}</div></section>
+  <div class="row">
+    <section class="card" style="flex:1 1 360px"><div class="hd"><h3>Заходы постов</h3><span class="sub">средние просмотры, от 5 постов</span></div><div class="bars">${fmts.length?barRows(fmts,i=>i===0?'var(--ink)':'var(--mut)'):'<div class="empty">Пока мало данных.</div>'}</div></section>
+    <section class="card" style="flex:1 1 360px"><div class="hd"><h3>Направления</h3><span class="sub">средние просмотры на пост</span></div><div class="vb">${dirs.map((x,i)=>`<div class="c"><span style="font-size:16px;font-weight:600;white-space:nowrap">${num(x.v)}</span><div class="b ${i===0?'hatch':''}" style="height:${Math.max(6,x.v/dmax*130).toFixed(0)}px;background-color:${i===0?'var(--acc)':'var(--mut)'}"></div><span style="font-size:12px;font-weight:600;text-align:center">${esc(DIR[x.k]||x.k)}</span><span class="sub" style="font-size:11px">${num(x.n)} постов</span></div>`).join('')||'<div class="empty">Пока нет данных.</div>'}</div></section>
+  </div>
+  <section class="card"><div class="hd"><h2>Выводы по Threads</h2><span class="sub">${plural(les.length,'правило','правила','правил')} · обновляется каждый день, разбор недели по воскресеньям</span></div><div class="lessons">${les.map(l=>lessonHtml(l)).join('')||'<div class="empty">Правил пока нет.</div>'}</div></section>
+  <section class="card"><div class="hd"><h2>Посты</h2>${segBtns([['top','Лучшие'],['bot','Не зашли']],S.postTab,'postTab','soft')}</div>
+    <div class="posts">${sorted.map(r=>`<div class="post ${S.postTab==='bot'?'bad':''}"><div class="tags">${r.kind?`<span class="tag">${esc(KIND[r.kind]||r.kind)}</span>`:''}${r.dir?`<span class="tag">${esc(DIR[r.dir]||r.dir)}</span>`:''}${r.format?`<span class="tag">${esc(FMT[r.format]||r.format)}</span>`:''}${r.deleted_at?'<span class="tag">удалён</span>':''}</div><span class="tx">${esc(r.text||r.title||'')}</span><div class="m"><span><b>${num(views(r))}</b> просм.</span><span><b>${num((r.metrics||{}).replies)}</b> ответов</span><span>${num((r.metrics||{}).likes)} лайков</span><span>${dte(r.at)}</span></div></div>`).join('')||'<div class="empty">Пока нет постов со статистикой.</div>'}</div></section>
+  <section class="card"><div class="hd"><h2>Стоп-лист тем</h2><span class="sub">${stop.length?'система не пишет на эти темы до указанной даты · '+(stop.length>9?'показаны 9 из '+stop.length:plural(stop.length,'тема','темы','тем')):''}</span></div>
+    ${stop.length?`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px">${stop.slice(0,9).map(s=>`<div style="border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px"><span class="chip" style="background:var(--warnSoft);color:var(--warnInk)">до ${esc(dte(s.until)||s.until||'—')}</span><span style="font-size:14px;font-weight:500;line-height:1.4">${esc(s.topic)}</span><span class="sub" style="font-size:12px;line-height:1.4">${esc(s.reason||'')}</span></div>`).join('')}</div>`:'<div class="empty">Стоп-лист пуст. Тема попадает сюда, если её посты удалили за 0 комментариев 2 раза и больше за 30 дней.</div>'}</section>`;
 }
 
-/* ---------- Threads search ---------- */
-const CHIPS = { imm:['грин карта','иммиграция США','ICE','асайлум','жизнь в США','Сакраменто'], pi:['ДТП','страховка авто','травма','Сакраменто','Uber Lyft авария'], future:['христианская музыка','worship','поклонение','прославление','выпустить трек','дистрибуция музыки'], '':['грин карта','иммиграция США','ДТП','страховка авто','христианская музыка','worship'] };
-function renderChips(){
-  $('#tchips').innerHTML = '';
-  (CHIPS[ACCT]||CHIPS['']).forEach(w=>{ const b=document.createElement('button'); b.textContent=w; b.onclick=()=>tsearch(w); $('#tchips').appendChild(b); });
-}
-let profLoaded = false;
-async function loadProfile(){
-  if(profLoaded) return; profLoaded = true;
-  try{ const j = await post({action:'threads_me'}); if(!j.ok) throw new Error(j.error); $('#tprof').textContent = '@'+j.profile.username+' подключён'; }
-  catch(e){ $('#tprof').textContent = 'Профиль Threads недоступен'; profLoaded = false; }
-}
-async function tsearch(q){
-  q = (q || $('#tq').value).trim(); if(!q) return; $('#tq').value = q;
-  $('#tres').innerHTML = '<div class="empty">Ищу…</div>';
-  try{
-    const j = await post({action:'threads_search',q,search_type:$('#tst').value,limit:25}); if(!j.ok) throw new Error(j.error);
-    $('#tres').innerHTML = j.posts.length ? j.posts.map(p=>`<div class="tpost"><div class="who">@${esc(p.username)} · ${fmtDate(p.timestamp)}${p.has_replies?' · есть ответы':''}</div><div>${esc(p.text||'')}</div>${p.permalink?`<a href="${esc(p.permalink)}" target="_blank" rel="noopener">Открыть в Threads</a>`:''}</div>`).join('') : '<div class="empty">Ничего не найдено</div>';
-  }catch(e){ $('#tres').innerHTML = '<div class="alert">Ошибка: '+esc(e.message)+'</div>'; }
+function reelCard(r, src, date, title, stats, url, thumb){
+  return `<a class="reel" href="${esc(url||'#')}" target="_blank" rel="noopener" aria-label="${esc(title)}, ${esc(stats.views)} просмотров">
+    <div class="cover">${thumb?`<img src="${esc(thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}
+      <div class="t1"><span class="src ${src.n?'n':''}">${esc(src.t)}</span><span class="dt">${esc(date)}</span></div>
+      <div class="play" aria-hidden="true">${ICON.play}</div>
+      <div class="cap">${esc(title)}</div></div>
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <span class="views tip" tabindex="0" data-tip="Просмотры" style="background:transparent;padding:0">${ICON.eye}${esc(stats.views)}</span>
+      <div class="st4">${stats.chips.map(c=>`<span class="tip" tabindex="0" data-tip="${esc(c[1])}" aria-label="${esc(c[1])}: ${esc(c[2])}">${ICON[c[0]]}${esc(c[2])}</span>`).join('')}</div>
+    </div></a>`;
 }
 
-/* ---------- theme ---------- */
-const SUN = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>';
-const MOON = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
-function paintThemeBtn(){ const d = document.documentElement.dataset.theme==='dark'; $('#theme').innerHTML = (d?SUN:MOON) + '<span>' + (d?'Светлая':'Тёмная') + '</span>'; $('#theme').setAttribute('aria-label', d?'Включить светлую тему':'Включить тёмную тему'); }
-$('#theme').onclick = () => { const t = document.documentElement.dataset.theme==='dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = t; store.set('theme', t); paintThemeBtn(); if(DATA) render(); };
-paintThemeBtn();
+function scrInstagram(){
+  const acc=S.igAcc, d=S.days, L=reels(acc,d), M=L.filter(rMeas);
+  if(!EXTRA || !EXTRA.reels) return '<div class="card"><div class="empty">Статистика роликов недоступна. Обновите страницу позже.</div></div>';
+  const V=sum(M,r=>r.views), night=M.filter(r=>r.source==='night'), man=M.filter(r=>r.source!=='night');
+  const st = a => ({n:a.length, v:avg(a.map(r=>r.views)), w:avg(a.map(rWatch)), e:avg(a.map(rEng)), sh:avg(a.map(r=>r.shares||0)), sv:avg(a.map(r=>r.saved||0)), svT:sum(a,r=>r.saved), vT:sum(a,r=>r.views)});
+  const sn=st(night), sm=st(man), hasVs=night.length&&man.length;
+  let note='';
+  if(hasVs){ const rv=sm.v/Math.max(1,sn.v); note = rv>=1.2?'Ночная смена набирает в '+fx(rv)+' раза меньше просмотров.':(rv<=0.83?'Ночная смена обгоняет ручные ролики в '+fx(1/rv)+' раза.':'Ночная смена набирает примерно как ручные ролики.');
+    const big=night.slice().sort((a,b)=>(b.saved||0)-(a.saved||0))[0]; if(big && sn.svT && big.saved/sn.svT>=0.5) note+=' Сохранений у неё больше, но '+num(big.saved)+' из '+num(sn.svT)+' дал один ролик: «'+(big.hook||big.caption||'').split('\n')[0].slice(0,60).replace(/[?.!]+$/,'')+'».'; }
+  else note = acc==='imm' ? 'За этот период нет роликов одного из видов.' : 'Ночная смена публикует только в @pabeloglazov.';
+  const pair=(lb,a,b,fa,fb)=>{ const m=Math.max(a,b)||1; return `<div class="pair"><div class="bs"><div class="bc"><span>${fa}</span><div style="height:${Math.max(6,a/m*110)}px;background:var(--ink)"></div></div><div class="bc"><span style="color:var(--ink2)">${fb}</span><div class="hatch" style="height:${Math.max(6,b/m*110)}px;background-color:var(--acc)"></div></div></div><span class="lb">${lb}</span></div>`; };
+  const accRows=['imm','pi','future'].map(k=>{ const a=reels(k,d).filter(rMeas); return `<button class="accrow ${k===acc?'on':''}" data-act="igAcc" data-v="${k}" aria-pressed="${k===acc}"><i class="dot" style="background:${a.length?(k==='future'?'var(--purple)':'var(--acc)'):'var(--warn)'}"></i><span style="display:flex;flex-direction:column;gap:2px;min-width:0"><span class="nm">${ACC[k]}</span><span style="font-size:12px;color:${a.length?'var(--mut)':'var(--warnInk)'}">${a.length?plural(a.length,'ролик','ролика','роликов'):'роликов нет'}</span></span><span style="display:flex;flex-direction:column;align-items:flex-end;gap:2px"><span style="font-size:18px;font-weight:600;font-variant-numeric:tabular-nums">${num(sum(a,r=>r.views))}</span><span style="font-size:11px;color:var(--mut)">просмотров</span></span></button>`; }).join('');
+  const tiles=[
+    night.length?['acc','Ночная смена',night.length+' из '+M.length,'роликов ночной смены · в среднем '+num(sn.v)+' просмотров']:['acc','Роликов',num(M.length),'со статистикой за '+d+' дней'],
+    ['soft','Средний досмотр',fx(avg(M.map(rWatch)))+' с',hasVs?'ручные '+fx(sm.w)+' с · ночная смена '+fx(sn.w)+' с':'сколько секунд смотрят ролик'],
+    ['soft','Вовлечённость',fx(avg(M.map(rEng)))+'%',hasVs?'ручные '+fx(sm.e)+'% · ночная смена '+fx(sn.e)+'%':'лайки, комментарии, репосты, сохранения'],
+    ['soft','Репосты · сохранения',num(sum(M,r=>r.shares))+' · '+num(sum(M,r=>r.saved)),'лайков '+num(sum(M,r=>r.likes))+' · комментариев '+num(sum(M,r=>r.comments))]];
+  const les=((EXTRA.lessons&&EXTRA.lessons[acc==='future'?'future':'pavel'])||[]).filter(l=>l.area==='reels');
+  const pool = S.reelTab==='top' ? M.slice().sort((a,b)=>b.views-a.views) : M.filter(r=>Date.now()-new Date(r.at)>2*864e5).sort((a,b)=>a.views-b.views);
+  const shown=pool.slice(0,S.more);
+  const stS=stories(acc==='future'?'future':'pavel',d).filter(r=>r.metrics_at), stAvg=avg(stS.map(views));
+  const tg={}; stS.forEach(r=>{ const k=r.tag||'—'; (tg[k]=tg[k]||[]).push(r); });
+  const tags=Object.entries(tg).map(([k,a])=>({k,n:a.length,v:avg(a.map(views))})).sort((a,b)=>b.n-a.n).slice(0,6);
+  return `
+  <div class="row">
+    <section class="card" style="flex:1 1 300px;padding:22px"><div class="hd"><span style="font-size:15px;color:var(--ink2)">Просмотры Reels</span><span class="tag" style="background:var(--soft);font-size:12px;padding:6px 10px">${plural(M.length,'ролик','ролика','роликов')}</span></div>
+      <div><div class="big">${num(V)}</div><div class="sub" style="margin-top:6px">${M.length?'в среднем '+num(V/M.length)+' на ролик':'за '+d+' дней роликов со статистикой нет'}</div></div>
+      <div style="display:flex;gap:10px"><a class="btn ghost" href="#rolls" style="flex:1;text-decoration:none">Все ролики</a><button class="btn" data-act="reload" style="flex:1">${ICON.ref.replace('width="20" height="20"','width="16" height="16"')}Обновить</button></div>
+      <div class="acclist"><span class="sub" style="padding:6px 8px 2px;color:var(--ink2)">Аккаунты за ${d} дней</span>${accRows}</div></section>
+    <section class="card" style="flex:1.15 1 330px;padding:12px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">${tiles.map(t=>`<div class="tile ${t[0]}" style="min-height:150px"><span class="l">${t[1]}</span><span class="v">${t[2]}</span><span class="n">${t[3]}</span></div>`).join('')}</section>
+    <section class="card" style="flex:1.15 1 330px;padding:22px"><div><h2>${hasVs?'Ручные против ночной смены':'Средний ролик'}</h2><div class="sub" style="margin-top:4px">${hasVs?'в среднем на ролик · '+plural(man.length,'ручной','ручных','ручных')+', '+night.length+' ночной смены':ACC[acc]+' · '+d+' дней'}</div></div>
+      <div style="background:var(--soft);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px;flex:1">
+      ${hasVs?`<div class="legend"><span><i style="background:var(--ink)"></i>Ручные</span><span><i class="hatch" style="background-color:var(--acc)"></i>Ночная смена</span></div><div class="pairs">${pair('Просмотры',sm.v,sn.v,num(sm.v),num(sn.v))}${pair('Досмотр, с',sm.w,sn.w,fx(sm.w),fx(sn.w))}${pair('Вовлечён., %',sm.e,sn.e,fx(sm.e),fx(sn.e))}${pair('Репосты',sm.sh,sn.sh,fx(sm.sh),fx(sn.sh))}${pair('Сохранения',sm.sv,sn.sv,fx(sm.sv),fx(sn.sv))}</div>`
+      :[['Просмотры',num(avg(M.map(r=>r.views)))],['Досмотр',fx(avg(M.map(rWatch)))+' с'],['Вовлечённость',fx(avg(M.map(rEng)))+'%'],['Репосты на ролик',fx(avg(M.map(r=>r.shares||0)))],['Сохранения на ролик',fx(avg(M.map(r=>r.saved||0)))]].map(x=>`<div style="display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--ink2)"><span>${x[0]}</span><b style="font-size:20px;font-weight:600;color:var(--ink)">${x[1]}</b></div>`).join('')}
+      </div><p style="font-size:13px;color:var(--ink2);line-height:1.45">${esc(note)}</p></section>
+  </div>
+  <section class="card"><div class="hd"><h2>Выводы по Reels</h2><span class="sub">${les.length?plural(les.length,'правило','правила','правил')+' · разбор каждый вечер в 21:47, их читает ночная смена':''}</span></div><div class="lessons">${les.map(l=>lessonHtml(l)).join('')||'<div class="empty">Выводы появятся, когда у аккаунта будет хотя бы 5 роликов со статистикой.</div>'}</div></section>
+  <section class="card" id="rolls"><div class="hd"><div><h2>Ролики</h2><div class="sub" style="margin-top:4px">${S.reelTab==='top'?'от лучших к слабым за '+d+' дней':'от самых слабых, только ролики старше 2 дней'}</div></div>${segBtns([['top','Лучшие'],['bot','Не зашли']],S.reelTab,'reelTab','soft')}</div>
+    ${shown.length?`<div class="reels">${shown.map(r=>reelCard(r,{t:r.source==='night'?'Ночная смена':'Ручной',n:r.source==='night'},dte(r.at),(r.hook||r.caption||'').split('\n')[0].slice(0,160),{views:num(r.views),chips:[['clock','Досмотр: сколько секунд в среднем смотрят',fx(rWatch(r))+' с'],['heart','Вовлечённость: лайки, комменты, репосты, сохранения на 100 просмотров',fx(rEng(r))+'%'],['send','Репосты: сколько раз переслали',num(r.shares)],['save','Сохранения: сколько раз сохранили',num(r.saved)]]},r.permalink,r.thumb)).join('')}</div>`:'<div class="empty">У этого аккаунта нет роликов со статистикой за выбранный период.</div>'}
+    ${pool.length>shown.length?`<div class="more"><button class="btn ghost" data-act="more">${ICON.down}Показать ещё ${Math.min(6,pool.length-shown.length)}</button></div>`:''}
+    ${pool.length?`<span class="sub" style="text-align:center">Показано ${shown.length} из ${pool.length}</span>`:''}</section>
+  <section class="card" style="flex-direction:row;flex-wrap:wrap;gap:24px">
+    <div style="flex:1 1 260px;display:flex;flex-direction:column;gap:10px"><h2>Сторис</h2><span class="sub">${acc==='future'?'ФЬЮЧЕ':'@pabeloglazov и injury вместе'} · ${d} дней</span>
+      <div style="display:flex;gap:28px;margin-top:6px"><div><div style="font-size:30px;font-weight:600">${num(stS.length)}</div><span class="sub">кадров</span></div><div><div style="font-size:30px;font-weight:600;color:${stAvg<10?'var(--warnInk)':'var(--ink)'}">${fx(stAvg)}</div><span class="sub">просмотров на кадр</span></div></div></div>
+    <div style="flex:2 1 380px;min-width:0;display:flex;flex-direction:column;gap:10px"><span style="font-size:13px;color:var(--ink2)">Самые частые рубрики</span><div class="bars">${tags.length?barRows(tags.map(t=>({k:t.k,n:t.n,v:t.v})),()=> 'var(--warn)'):'<div class="empty">Нет сторис со статистикой.</div>'}</div></div></section>`;
+}
+
+function scrComp(){
+  const c=(EXTRA&&EXTRA.comp)||{}, list=c.list||[], items=(c.items||[]).filter(i=>i.type==='REELS' && (!S.compGroup||i.group===S.compGroup));
+  const tok=c.token||{};
+  const sorted=items.slice().sort((a,b)=>(b.lift||0)-(a.lift||0)||(b.views||0)-(a.views||0));
+  const shown=sorted.slice(0,S.compMore);
+  const accs=(c.accounts||[]).filter(a=>!S.compGroup||a.group===S.compGroup);
+  return `
+  <div class="row">
+    <section class="card" style="flex:2 1 520px"><div><h2>Кого отслеживаем</h2><div class="sub" style="margin-top:4px">Бизнес- и авторские аккаунты Instagram. Ролики забираются раз в 12 часов${c.at?', последний сбор '+fmtTime(c.at):''}.</div></div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end">
+        <label style="flex:1 1 220px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--ink2)">Аккаунт<input id="compIn" class="inp" placeholder="@ник"></label>
+        ${segBtns(Object.entries(GR),S.group,'group','soft')}
+        <button class="btn" data-act="compAdd">Добавить</button></div>
+      <div id="compMsg" class="sub"></div>
+      <div class="chips">${list.map(a=>`<span class="cchip">@${esc(a.username)} <span class="sub" style="font-size:12px">${esc(GR[a.group]||a.group)}</span><button data-act="compRm" data-v="${esc(a.username)}" aria-label="Убрать ${esc(a.username)}">${ICON.x}</button></span>`).join('')||'<span class="empty">Список пуст.</span>'}</div></section>
+    <section class="card" style="flex:1 1 300px"><h3>Доступ к Instagram</h3>
+      <div aria-hidden="true" style="height:12px;border-radius:6px;background:var(--soft);overflow:hidden"><div style="height:100%;width:${tok.days_left!=null?Math.max(3,Math.min(100,tok.days_left/60*100)):0}%;background:${tok.days_left!=null&&tok.days_left<14?'var(--warn)':'var(--acc)'};border-radius:6px"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;gap:8px"><span><b>${tok.days_left!=null?plural(tok.days_left,'день','дня','дней'):'—'}</b> <span class="sub">до продления токена</span></span><span class="sub">${tok.expires?dte(tok.expires):''}</span></div>
+      <span class="sub" style="color:var(--ink2);line-height:1.45">${tok.auto_refresh?'Токен продлевается сам.':'Автопродление выключено: добавьте FB_APP_SECRET в свойства скрипта.'} Смотрим через @pabeloglazov: видны ролики, просмотры, лайки и комментарии. Сторис и личные аккаунты недоступны.</span></section>
+  </div>
+  <section class="card"><div class="hd"><div><h2>Лента конкурентов</h2><div class="sub" style="margin-top:4px">Ролики за 30 дней, сначала те, что сильнее всего перебили обычный результат автора</div></div>${segBtns([['','Все']].concat(Object.entries(GR)),S.compGroup,'compGroup','soft')}</div>
+    ${shown.length?`<div class="reels">${shown.map(i=>reelCard(i,{t:'@'+i.username,n:false},dte(i.at),(i.caption||'').split('\n')[0].slice(0,160),{views:num(i.views),chips:[['up','Во сколько раз ролик перебил медиану автора',i.lift?'×'+fx(i.lift):'—'],['heart','Лайки',num(i.likes)],['chat','Комментарии',num(i.comments)],['save',i.adapted?'Адаптация готова: '+i.adapted.slice(0,80):'Адаптации пока нет',i.adapted?'есть':'—']]},i.permalink,i.thumb)).join('')}</div>`:'<div class="empty">Роликов пока нет: они появятся после следующего сбора.</div>'}
+    ${sorted.length>shown.length?`<div class="more"><button class="btn ghost" data-act="compMore">${ICON.down}Показать ещё ${Math.min(12,sorted.length-shown.length)}</button></div>`:''}
+    ${sorted.length?`<span class="sub" style="text-align:center">Показано ${shown.length} из ${sorted.length}</span>`:''}</section>
+  <section class="card"><div class="hd"><h3>Аккаунты</h3><span class="sub">медиана просмотров Reels у автора</span></div>
+    <div class="bars">${accs.length?barRows(accs.filter(a=>!a.error).map(a=>({k:'@'+a.username,n:a.followers||0,v:a.median_views||0})).sort((a,b)=>b.v-a.v),()=> 'var(--acc)'):'<div class="empty">Нет данных.</div>'}</div>
+    <span class="sub">Число после ника: подписчики.</span></section>`;
+}
+
+function scrJournal(){
+  const all=((EXTRA&&EXTRA.lessons&&EXTRA.lessons[S.jrScope])||[]);
+  const cnt=a=>all.filter(l=>a==='all'||l.area===a).length;
+  const list=all.filter(l=>S.jrArea==='all'||l.area===S.jrArea);
+  const stop=(EXTRA&&EXTRA.stop&&EXTRA.stop[S.jrScope])||[];
+  return `<div class="chips">${['all','threads','feed','reels','stories'].map(a=>`<button class="btn ${a===S.jrArea?'':'ghost'}" data-act="jrArea" data-v="${a}" aria-pressed="${a===S.jrArea}" style="min-height:44px">${a==='all'?'Все':AREA[a]} <span style="opacity:.7">${cnt(a)}</span></button>`).join('')}</div>
+  <section class="card"><div class="hd"><h2>Правила</h2><span class="sub">${plural(list.length,'правило','правила','правил')} · ${S.jrScope==='future'?'ФЬЮЧЕ':'личные аккаунты'}</span></div><div class="lessons">${list.map(l=>lessonHtml(l,true)).join('')||'<div class="empty">Правил нет.</div>'}</div></section>
+  <section class="card"><div class="hd"><h2>Стоп-лист тем</h2><span class="sub">${plural(stop.length,'тема','темы','тем')}</span></div>${stop.length?`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px">${stop.map(s=>`<div style="border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px"><span class="chip" style="background:var(--warnSoft);color:var(--warnInk)">до ${esc(dte(s.until)||s.until||'—')}</span><span style="font-size:14px;font-weight:500">${esc(s.topic)}</span><span class="sub" style="font-size:12px">${esc(s.reason||'')}</span></div>`).join('')}</div>`:'<div class="empty">Стоп-лист пуст.</div>'}</section>`;
+}
+
+/* ---------- shell ---------- */
+const NAV=[['ov','Обзор'],['th','Threads'],['ig','Instagram'],['comp','Конкуренты'],['jr','Журнал выводов']];
+function render(status){
+  if(!DATA) return;
+  const sc=S.screen, d=S.days;
+  let accSeg='';
+  if(sc==='th') accSeg=segBtns([['pavel','Личный'],['future','ФЬЮЧЕ']],S.thAcc,'thAcc');
+  if(sc==='ig') accSeg=segBtns([['imm','@pabeloglazov'],['pi','injury'],['future','ФЬЮЧЕ']],S.igAcc,'igAcc');
+  if(sc==='jr') accSeg=segBtns([['pavel','Личный'],['future','ФЬЮЧЕ']],S.jrScope,'jrScope');
+  const perSeg = (sc==='comp'||sc==='jr') ? '' : segBtns([[7,'7 дн'],[14,'14 дн'],[30,'30 дн']],d,'days','per');
+  const rl=EXTRA&&EXTRA.reels_last;
+  const sub = status || ({ov:'Все площадки · '+d+' дней',th:(S.thAcc==='future'?'ФЬЮЧЕ':'Личный @pabeloglazov')+' · '+d+' дней',ig:ACC[S.igAcc]+' · '+d+' дней'+(rl&&rl.at?' · ролики собраны '+fmtTime(rl.at):''),comp:'Чужие ролики, которые выстрелили, и что из них взять себе',jr:'Правила, по которым система пишет посты и сценарии. Обновляются сами по статистике'})[sc];
+  const h = new Date().toLocaleString('ru-RU',{timeZone:'America/Los_Angeles',hour:'numeric',hour12:false});
+  const greet = h<5?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер';
+  const title = ({ov:greet+', Павел',th:'Threads',ig:'Instagram',comp:'Конкуренты',jr:'Журнал выводов'})[sc];
+  const dark=document.documentElement.dataset.theme==='dark';
+  const body = sc==='ov'?scrOverview():sc==='th'?scrThreads():sc==='ig'?scrInstagram():sc==='comp'?scrComp():scrJournal();
+  $('#app').innerHTML = `<div class="shell">
+    <header class="top"><button class="pill" data-act="go" data-v="ov"><span class="logo">A</span><b style="font-size:16px">Автопостинг</b></button>
+      <nav class="tabs" aria-label="Разделы">${NAV.map(([k,t])=>`<button data-act="go" data-v="${k}" class="${k===sc?'on':''}" ${k===sc?'aria-current="page"':''}>${t}</button>`).join('')}</nav>
+      <div class="pill"><span class="logo" style="background:var(--soft);color:var(--ink);font-size:14px">ПБ</span><span style="display:flex;flex-direction:column"><b style="font-size:14px">Павел Белоглазов</b><span class="sub" style="font-size:12px">2 Threads · 3 Instagram</span></span></div></header>
+    <div class="body">
+      <aside class="rail" aria-label="Быстрые переходы">
+        <div class="railgrp"><button class="rbtn ${dark?'':'on'}" data-act="theme" data-v="light" aria-label="Светлая тема">${ICON.sun}</button><button class="rbtn ${dark?'on':''}" data-act="theme" data-v="dark" aria-label="Тёмная тема">${ICON.moon}</button></div>
+        <div class="railgrp">${NAV.map(([k,t])=>`<button class="rbtn ${k===sc?'on':''}" data-act="go" data-v="${k}" aria-label="${t}">${ICON[k]}</button>`).join('')}<button class="rbtn" data-act="reload" aria-label="Обновить данные">${ICON.ref}</button></div>
+      </aside>
+      <main><div class="head"><div><h1>${esc(title)}</h1><p>${esc(sub)}</p></div><div class="ctr">${accSeg}${perSeg}</div></div>${body}
+        <footer>Данные: ${fmtTime(DATA.generated)} PT${DATA.insights_last?' · статистика Threads обновлена '+fmtTime(DATA.insights_last.at):''}</footer></main>
+    </div></div>`;
+}
 
 /* ---------- events ---------- */
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if(!b) return;
+  const a=b.dataset.act, v=b.dataset.v;
+  if(a==='go'){ const [s,acc]=v.split(':'); S.screen=s; if(s==='th'&&acc) S.thAcc=acc; if(s==='ig'&&acc) S.igAcc=acc; store.set('screen',s); S.more=6; render(); window.scrollTo({top:0}); return; }
+  if(a==='days'){ S.days=Number(v); store.set('days2',v); S.more=6; }
+  else if(a==='thAcc'){ S.thAcc=v; store.set('thAcc',v); }
+  else if(a==='igAcc'){ S.igAcc=v; store.set('igAcc',v); S.more=6; }
+  else if(a==='jrScope'){ S.jrScope=v; S.jrArea='all'; }
+  else if(a==='jrArea') S.jrArea=v;
+  else if(a==='postTab') S.postTab=v;
+  else if(a==='reelTab'){ S.reelTab=v; S.more=6; }
+  else if(a==='more') S.more+=6;
+  else if(a==='compMore') S.compMore+=12;
+  else if(a==='compGroup'){ S.compGroup=v; S.compMore=12; }
+  else if(a==='group') S.group=v;
+  else if(a==='theme'){ document.documentElement.dataset.theme=v; store.set('theme',v); }
+  else if(a==='reload'){ render('Обновляю данные…'); load(); return; }
+  else if(a==='compAdd' || a==='compRm'){
+    const u = a==='compAdd' ? ($('#compIn').value||'').replace(/^@/,'').trim().toLowerCase() : v;
+    if(!u) return;
+    $('#compMsg').textContent = a==='compAdd' ? 'Добавляю @'+u+'…' : 'Убираю @'+u+'…';
+    try{ const r = await post(a==='compAdd'?{action:'comp_add',items:[{username:u,group:S.group}]}:{action:'comp_remove',usernames:[u]});
+      if(!r.ok) throw new Error(r.error||'ошибка');
+      if(EXTRA&&EXTRA.comp) EXTRA.comp.list=r.list;
+      render(); const m=$('#compMsg'); if(m) m.textContent = a==='compAdd' ? '@'+u+' добавлен. Его ролики появятся после следующего сбора.' : '@'+u+' убран.';
+    }catch(err){ $('#compMsg').textContent='Не получилось: '+err.message; }
+    return;
+  }
+  render();
+});
 $('#save').onclick = () => { store.set('readKey', $('#key').value.trim()); $('#err').textContent=''; load(); };
 $('#key').addEventListener('keydown', e => { if(e.key==='Enter') $('#save').click(); });
-$('#reload').onclick = load;
-document.querySelectorAll('#area button').forEach(b => b.onclick = () => { AREA = b.dataset.ar; store.set('area', AREA); pickAcct(); if(DATA){ render(); window.scrollTo({top:0}); } });
-document.querySelectorAll('#period button').forEach(b => b.onclick = () => { DAYS = Number(b.dataset.d); store.set('days', DAYS); load(); });
-$('#q').addEventListener('input', renderHist); $('#fDel').onchange = renderHist;
-$('#tgo').onclick = () => tsearch(); $('#tq').addEventListener('keydown', e => { if(e.key==='Enter') tsearch(); });
-document.querySelector('a[href="#trends"]').addEventListener('click', loadProfile);
-loadCache(); load(); setTimeout(loadProfile, 1500);
+loadCache(); load();
 </script>
 </body>
 </html>
