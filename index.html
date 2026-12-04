@@ -255,7 +255,7 @@ function scrOverview(){
   </div>
   <section class="card"><div class="hd"><h2>Свежие выводы системы</h2><button class="btn ghost" data-act="go" data-v="jr">Весь журнал</button></div><div class="lessons">${ovl.map(l=>lessonHtml(l)).join('')||'<div class="empty">Журнал пуст.</div>'}</div></section>`;
 }
-const SCHED = [['5:37','Сторис иммиграции и посты Threads','var(--ink)'],['5:53','Сторис PI и посты Threads','var(--ink2)'],['6:00','Чистка личного Threads','var(--mut)'],['10:17','Анализ ленты, журнал, стоп-лист','var(--warn)'],['21:00','Чистка Threads ФЬЮЧЕ','var(--mut)'],['21:47','Разбор Reels и конкурентов','#9A8660'],['22:13','Сторис ФЬЮЧЕ','var(--purple)'],['23:07','Threads ФЬЮЧЕ','var(--purple)'],['Ночь','Ночная смена: ролики','var(--ink)']];
+const SCHED = [['0:23','Лента Reels в Chrome: бенчмарки, новые конкуренты','#9A8660'],['1:07','Лента Threads в Chrome: личный и ФЬЮЧЕ','#9A8660'],['1:47','Разбор Reels, конкурентов и подписчиков','#9A8660'],['4:30','Ночная смена: ролики @pabeloglazov и injury','var(--ink)'],['5:37','Сторис иммиграции и посты Threads','var(--ink)'],['5:53','Сторис PI и посты Threads','var(--ink2)'],['6:00','Чистка личного Threads','var(--mut)'],['10:17','Лента и посты личного Threads','var(--warn)'],['21:00','Чистка Threads ФЬЮЧЕ','var(--mut)'],['22:13','Сторис ФЬЮЧЕ','var(--purple)'],['23:07','Threads ФЬЮЧЕ','var(--purple)'],['Пн 2:37','Недельный разбор: личный и ФЬЮЧЕ','var(--ink2)']];
 
 function scrThreads(){
   const sc=S.thAcc, d=S.days, T=threads(sc,d), M=T.filter(r=>r.metrics_at), v=sum(T,views), rep=sum(T,r=>(r.metrics||{}).replies);
