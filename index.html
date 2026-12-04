@@ -377,7 +377,7 @@ function scrInstagram(){
   const les=((EXTRA.lessons&&EXTRA.lessons[acc==='future'?'future':'pavel'])||[]).filter(l=>l.area==='reels');
   const pool = S.reelTab==='top' ? M.slice().sort((a,b)=>b.views-a.views) : M.filter(r=>Date.now()-new Date(r.at)>2*864e5).sort((a,b)=>a.views-b.views);
   const shown=pool.slice(0,S.more);
-  const stS=stories(acc==='future'?'future':'pavel',d).filter(r=>r.metrics_at), stAvg=avg(stS.map(views));
+  const stS=(DATA.records||[]).filter(r=>r.platform==='ig' && r.account===acc && new Date(r.at).getTime()>=since(d) && r.metrics_at), stAvg=avg(stS.map(views));
   const tg={}; stS.forEach(r=>{ const k=r.tag||'—'; (tg[k]=tg[k]||[]).push(r); });
   const tags=Object.entries(tg).map(([k,a])=>({k,n:a.length,v:avg(a.map(views))})).sort((a,b)=>b.n-a.n).slice(0,6);
   return `
@@ -400,7 +400,7 @@ function scrInstagram(){
     ${pool.length?`<span class="sub" style="text-align:center">Показано ${shown.length} из ${pool.length}</span>`:''}</section>
   ${followersCard(acc,d)}
   <section class="card" style="flex-direction:row;flex-wrap:wrap;gap:24px">
-    <div style="flex:1 1 260px;display:flex;flex-direction:column;gap:10px"><h2>Сторис</h2><span class="sub">${acc==='future'?'ФЬЮЧЕ':'@pabeloglazov и injury вместе'} · ${d} дней</span>
+    <div style="flex:1 1 260px;display:flex;flex-direction:column;gap:10px"><h2>Сторис</h2><span class="sub">${ACC[acc]} · ${d} дней</span>
       <div style="display:flex;gap:28px;margin-top:6px"><div><div style="font-size:30px;font-weight:600">${num(stS.length)}</div><span class="sub">кадров</span></div><div><div style="font-size:30px;font-weight:600;color:${stAvg<10?'var(--warnInk)':'var(--ink)'}">${fx(stAvg)}</div><span class="sub">просмотров на кадр</span></div></div></div>
     <div style="flex:2 1 380px;min-width:0;display:flex;flex-direction:column;gap:10px"><span style="font-size:13px;color:var(--ink2)">Самые частые рубрики</span><div class="bars">${tags.length?barRows(tags.map(t=>({k:t.k,n:t.n,v:t.v})),()=> 'var(--warn)'):'<div class="empty">Нет сторис со статистикой.</div>'}</div></div></section>`;
 }
