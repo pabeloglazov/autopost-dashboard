@@ -357,6 +357,25 @@ function followersCard(acc,d){
     <span class="sub" style="line-height:1.45">Instagram не отдаёт подписки по каждому ролику, поэтому это оценка. Берутся подписки за день выхода ролика и следующий, минус обычный фон без роликов (${num(M.base)} в день). Остаток делится между свежими роликами по просмотрам. Сторис и Threads тоже приводят людей, их вклад сюда может попасть.</span></section>`;
 }
 
+
+function ideasCard(acc){
+  const days=(EXTRA&&EXTRA.ideas)||[];
+  const day=days.find(d=>(d.items||[]).some(i=>i.account===acc));
+  const items=day?day.items.filter(i=>i.account===acc):[];
+  const hdr=`<div class="hd"><div><h2>Что снять сегодня</h2><div class="sub" style="margin-top:4px">${day?'идеи от '+esc(dte(day.date))+' · по бенчмаркам ночи, вашим лучшим роликам и горячим темам':'идеи для съёмки своими руками'}</div></div></div>`;
+  if(!items.length) return `<section class="card">${hdr}<div class="empty">Идеи появятся после ночного разбора Reels (около 2:00).</div></section>`;
+  return `<section class="card">${hdr}<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px">${items.map((i,n)=>`
+    <div style="background:${n===0?'var(--acc)':'var(--soft)'};color:${n===0?'var(--accInk)':'var(--ink)'};border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px">
+      <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><span class="chip">Идея ${n+1}</span>${i.length?`<span style="font-size:12px;opacity:.75">${esc(i.length)}</span>`:''}</div>
+      ${i.title?`<span style="font-size:13px;font-weight:600;opacity:.8">${esc(i.title)}</span>`:''}
+      <span style="font-size:18px;font-weight:600;line-height:1.35">«${esc(i.hook)}»</span>
+      ${(i.points||[]).length?`<ul style="margin:0;padding-left:18px;font-size:14px;line-height:1.45;display:flex;flex-direction:column;gap:4px">${i.points.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}
+      ${i.shoot?`<span style="font-size:13px;line-height:1.4"><b>Как снять:</b> ${esc(i.shoot)}</span>`:''}
+      ${i.why?`<span style="font-size:12px;line-height:1.4;opacity:.75"><b>Почему сработает:</b> ${esc(i.why)}</span>`:''}
+      ${i.ref?`<a href="${esc(i.ref)}" target="_blank" rel="noopener" style="font-size:13px;font-weight:600;margin-top:auto">Референс ↗</a>`:''}
+    </div>`).join('')}</div></section>`;
+}
+
 function scrInstagram(){
   const acc=S.igAcc, d=S.days, L=reels(acc,d), M=L.filter(rMeas);
   if(!EXTRA || !EXTRA.reels) return '<div class="card"><div class="empty">Статистика роликов недоступна. Обновите страницу позже.</div></div>';
@@ -393,7 +412,8 @@ function scrInstagram(){
       :[['Просмотры',num(avg(M.map(r=>r.views)))],['Досмотр',fx(avg(M.map(rWatch)))+' с'],['Вовлечённость',fx(avg(M.map(rEng)))+'%'],['Репосты на ролик',fx(avg(M.map(r=>r.shares||0)))],['Сохранения на ролик',fx(avg(M.map(r=>r.saved||0)))]].map(x=>`<div style="display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--ink2)"><span>${x[0]}</span><b style="font-size:20px;font-weight:600;color:var(--ink)">${x[1]}</b></div>`).join('')}
       </div><p style="font-size:13px;color:var(--ink2);line-height:1.45">${esc(note)}</p></section>
   </div>
-  <section class="card"><div class="hd"><h2>Выводы по Reels</h2><span class="sub">${les.length?plural(les.length,'правило','правила','правил')+' · разбор каждый вечер в 21:47, их читает ночная смена':''}</span></div><div class="lessons">${les.map(l=>lessonHtml(l)).join('')||'<div class="empty">Выводы появятся, когда у аккаунта будет хотя бы 5 роликов со статистикой.</div>'}</div></section>
+  ${ideasCard(acc)}
+  <section class="card"><div class="hd"><h2>Выводы по Reels</h2><span class="sub">${les.length?plural(les.length,'правило','правила','правил')+' · разбор каждую ночь в 1:47, их читает ночная смена':''}</span></div><div class="lessons">${les.map(l=>lessonHtml(l)).join('')||'<div class="empty">Выводы появятся, когда у аккаунта будет хотя бы 5 роликов со статистикой.</div>'}</div></section>
   <section class="card" id="rolls"><div class="hd"><div><h2>Ролики</h2><div class="sub" style="margin-top:4px">${S.reelTab==='top'?'от лучших к слабым за '+d+' дней':'от самых слабых, только ролики старше 2 дней'}</div></div>${segBtns([['top','Лучшие'],['bot','Не зашли']],S.reelTab,'reelTab','soft')}</div>
     ${shown.length?`<div class="reels">${shown.map(r=>reelCard(r,{t:r.source==='night'?'Ночная смена':'Ручной',n:r.source==='night'},dte(r.at),(r.hook||r.caption||'').split('\n')[0].slice(0,160),{views:num(r.views),chips:[['clock','Досмотр: сколько секунд в среднем смотрят',fx(rWatch(r))+' с'],['heart','Вовлечённость: лайки, комменты, репосты, сохранения на 100 просмотров',fx(rEng(r))+'%'],['send','Репосты: сколько раз переслали',num(r.shares)],['save','Сохранения: сколько раз сохранили',num(r.saved)]]},r.permalink,r.thumb)).join('')}</div>`:'<div class="empty">У этого аккаунта нет роликов со статистикой за выбранный период.</div>'}
     ${pool.length>shown.length?`<div class="more"><button class="btn ghost" data-act="more">${ICON.down}Показать ещё ${Math.min(6,pool.length-shown.length)}</button></div>`:''}
