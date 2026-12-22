@@ -169,9 +169,9 @@ const dte = s => { if(!s) return ''; const d = new Date(s); return isNaN(d) ? ''
 const fmtTime = s => s ? new Date(s).toLocaleString('ru-RU',{timeZone:'America/Los_Angeles',day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'}) : '';
 const plural = (n,a,b,c) => { const m10=n%10, m100=n%100; return num(n)+' '+(m10===1&&m100!==11?a:(m10>=2&&m10<=4&&(m100<10||m100>=20)?b:c)); };
 const since = d => Date.now() - d*864e5;
-const KIND = {bait:'Кликбейт',news:'Новости',expert:'Экспертные',release:'Релизы',service:'Сервисы',ad:'Реклама'};
+const KIND = {bait:'Кликбейт',news:'Новости',expert:'Экспертные',release:'Релизы',service:'Сервисы',ad:'Реклама',event:'События и праздники'};
 const FMT = {question:'Вопрос',myth:'Миф и правда',urgent:'Срочно',irony:'Ирония',opinion:'Мнение',tip:'Совет',news:'Новость',list:'Список',story:'История',ask_me:'Спросите меня',numbers:'Цифры',quote:'Цитата',offer:'Реклама',guess:'Угадай'};
-const DIR = {USA:'Жизнь в США',IMM:'Иммиграция',PI:'ДТП и травмы',FUT:'ФЬЮЧЕ'};
+const DIR = {USA:'Жизнь в США',IMM:'Иммиграция',PI:'ДТП и травмы',FUT:'ФЬЮЧЕ',WED:'Свадьбы',EVT:'Праздники и мероприятия',HOL:'Праздники в США'};
 const AREA = {threads:'Threads',feed:'Лента',reels:'Reels',stories:'Сторис'};
 const TOPIC = {ASYLUM:'Убежище',ICE:'ICE и задержания',BIA:'Решения BIA',EOIR:'Иммиграционный суд',GREENCARD:'Грин-карта',OTHER:'Другое',USCIS:'USCIS',DHS:'DHS',DV:'Лотерея DV',VISA:'Визы'};
 const ACC = {imm:'@pabeloglazov',pi:'@pabeloglazov_injury',future:'ФЬЮЧЕ'};
@@ -215,9 +215,10 @@ function loadCache(){ if(!store.get('readKey')) return; try{ const c=JSON.parse(
 
 /* ---------- helpers ---------- */
 const views = r => { const m=r.metrics||{}; return r.views!=null ? r.views : (m.views!=null ? m.views : (m.reach||0)); };
-const isFut = r => r.account==='future';
-function threads(scope, days){ return (DATA.records||[]).filter(r=>r.platform==='threads' && (scope==='future'?isFut(r):!isFut(r)) && new Date(r.at).getTime()>=since(days)); }
-function stories(scope, days){ return (DATA.records||[]).filter(r=>r.platform==='ig' && (scope==='future'?isFut(r):!isFut(r)) && new Date(r.at).getTime()>=since(days)); }
+const scopeOf = r => r.account==='future'||r.account==='host' ? r.account : 'pavel';
+const SCN = {pavel:'Личный @pabeloglazov',future:'ФЬЮЧЕ',host:'Ведущий @pabeloglazov_eventhost'};
+function threads(scope, days){ return (DATA.records||[]).filter(r=>r.platform==='threads' && scopeOf(r)===scope && new Date(r.at).getTime()>=since(days)); }
+function stories(scope, days){ return (DATA.records||[]).filter(r=>r.platform==='ig' && scopeOf(r)===scope && new Date(r.at).getTime()>=since(days)); }
 const rWatch = r => r.avg_watch_ms!=null ? r.avg_watch_ms/1000 : (r.avg_watch_s||0);
 const rEng = r => r.eng_rate!=null ? Number(r.eng_rate) : 0;
 const rMeas = r => !!r.metrics_at && r.views!=null;
@@ -240,7 +241,7 @@ function nightAlert(){
 }
 
 function scrOverview(){
-  const d=S.days, Tp=threads('pavel',d), Tf=threads('future',d), Rm=reels('imm',d).filter(rMeas), del=Tp.filter(r=>r.deleted_at).length;
+  const d=S.days, Tp=threads('pavel',d), Tf=threads('future',d), Th=threads('host',d), hv=sum(Th,views), Rm=reels('imm',d).filter(rMeas), del=Tp.filter(r=>r.deleted_at).length;
   const tile = (cls_,label,v,n,go) => `<button class="tile ${cls_}" data-act="go" data-v="${go}"><span style="display:flex;justify-content:space-between;width:100%"><span class="l">${label}</span>${ICON.up}</span><span class="v">${v}</span><span class="n">${n}</span></button>`;
   const tv=sum(Tp,views), fv=sum(Tf,views), rv=sum(Rm,r=>r.views);
   const bt = Tp.filter(r=>r.metrics_at).sort((a,b)=>views(b)-views(a))[0];
@@ -250,6 +251,7 @@ function scrOverview(){
   return `
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px">
     ${tile('acc','Threads · личный',num(tv),plural(Tp.length,'пост','поста','постов')+' · в среднем '+num(tv/Math.max(1,Tp.length)),'th:pavel')}
+    ${tile('','Threads · ведущий',num(hv),plural(Th.length,'пост','поста','постов')+' · в среднем '+num(hv/Math.max(1,Th.length)),'th:host')}
     ${tile('','Threads · ФЬЮЧЕ',num(fv),plural(Tf.length,'пост','поста','постов')+' · в среднем '+num(fv/Math.max(1,Tf.length)),'th:future')}
     ${tile('','Reels · @pabeloglazov',num(rv),plural(Rm.length,'ролик','ролика','роликов')+' · досмотр '+fx(avg(Rm.map(rWatch)))+' с','ig:imm')}
     ${tile('','Удалено чисткой',num(del),'личный Threads, постов без комментариев','th:pavel')}
@@ -265,13 +267,13 @@ function scrOverview(){
   </div>
   <section class="card"><div class="hd"><h2>Свежие выводы системы</h2><button class="btn ghost" data-act="go" data-v="jr">Весь журнал</button></div><div class="lessons">${ovl.map(l=>lessonHtml(l)).join('')||'<div class="empty">Журнал пуст.</div>'}</div></section>`;
 }
-const SCHED = [['0:23','Лента Reels в Chrome: бенчмарки, новые конкуренты','#9A8660'],['1:07','Лента Threads в Chrome: личный и ФЬЮЧЕ','#9A8660'],['1:47','Разбор Reels, конкурентов и подписчиков','#9A8660'],['2:00','Ночная смена: 6 роликов без новостей, в оба аккаунта','var(--ink)'],['4:30','Ночная смена: 1 ролик про ДТП, в оба аккаунта','var(--ink)'],['5:37','Сторис иммиграции (injury) и посты Threads','var(--ink)'],['5:53','Сторис PI (injury) и посты Threads','var(--ink2)'],['6:00','Чистка личного Threads','var(--mut)'],['10:17','Лента и посты личного Threads','var(--warn)'],['21:00','Чистка Threads ФЬЮЧЕ','var(--mut)'],['22:13','Сторис ФЬЮЧЕ','var(--purple)'],['23:07','Threads ФЬЮЧЕ','var(--purple)'],['Пн 2:37','Недельный разбор: личный и ФЬЮЧЕ','var(--ink2)']];
+const SCHED = [['0:23','Лента Reels в Chrome: бенчмарки, новые конкуренты','#9A8660'],['1:07','Лента Threads в Chrome: личный и ФЬЮЧЕ','#9A8660'],['1:27','Лента Threads в Chrome: ведущий','#9A8660'],['1:47','Разбор Reels, конкурентов и подписчиков','#9A8660'],['2:00','Ночная смена: 6 роликов без новостей, в оба аккаунта','var(--ink)'],['4:30','Ночная смена: 1 ролик про ДТП, в оба аккаунта','var(--ink)'],['5:37','Сторис иммиграции (injury) и посты Threads','var(--ink)'],['5:53','Сторис PI (injury) и посты Threads','var(--ink2)'],['6:00','Чистка личного Threads','var(--mut)'],['7:08','Threads ведущего: выводы и посты дня','var(--ink)'],['10:17','Лента и посты личного Threads','var(--warn)'],['21:00','Чистка Threads ФЬЮЧЕ','var(--mut)'],['22:13','Сторис ФЬЮЧЕ','var(--purple)'],['23:07','Threads ФЬЮЧЕ','var(--purple)'],['Пн 2:37','Недельный разбор: личный и ФЬЮЧЕ','var(--ink2)']];
 
 function scrThreads(){
   const sc=S.thAcc, d=S.days, T=threads(sc,d), M=T.filter(r=>r.metrics_at), v=sum(T,views), rep=sum(T,r=>(r.metrics||{}).replies);
-  const del=T.filter(r=>r.deleted_at).length, acc=sc==='future'?'future':'main';
+  const del=T.filter(r=>r.deleted_at).length, acc=sc==='pavel'?'main':sc;
   const pr=EXTRA&&EXTRA.prune&&EXTRA.prune[acc]&&EXTRA.prune[acc].last;
-  const q=(DATA.queue||[]).filter(x=> sc==='future'?x.account==='future':x.account!=='future').length;
+  const q=(DATA.queue||[]).filter(x=> scopeOf(x)===sc).length;
   const g={}; M.forEach(r=>{ const k=r.kind||'—'; (g[k]=g[k]||[]).push(r); });
   const kinds=Object.entries(g).map(([k,a])=>({k,n:a.length,v:avg(a.map(views))})).sort((a,b)=>b.v-a.v); const kmax=Math.max(1,...kinds.map(x=>x.v));
   const ratio = g.bait&&g.expert ? avg(g.bait.map(views))/Math.max(1,avg(g.expert.map(views))) : 0;
@@ -288,8 +290,8 @@ function scrThreads(){
     <div class="tile"><span class="l">Постов</span><span class="v">${num(T.length)}</span><span class="n">за ${d} дней · ответов ${num(rep)}</span></div>
     <div class="tile acc"><span class="l">Просмотры</span><span class="v">${num(v)}</span><span class="n">в среднем ${num(v/Math.max(1,M.length))} на пост</span></div>
     <div class="tile"><span class="l">Удалено чисткой</span><span class="v">${num(del)}</span><span class="n">постов без комментариев</span></div>
-    <div class="tile"><span class="l">Последняя чистка</span><span class="v">${pr?num(pr.deleted||0)+' / '+num(pr.checked||0):'—'}</span><span class="n">${pr?'удалено из проверенных '+dte(pr.at||pr.date)+(pr.errors?', ошибок '+pr.errors:''):'ещё не запускалась'}</span></div>
-    <div class="tile"><span class="l">В очереди</span><span class="v">${num(q)}</span><span class="n">${sc==='future'?'до 23:00 по Москве':'до 22:00 по Калифорнии'}</span></div>
+    <div class="tile"><span class="l">Последняя чистка</span><span class="v">${pr?num(pr.deleted||0)+' / '+num(pr.checked||0):'—'}</span><span class="n">${pr?'удалено из проверенных '+dte(pr.at||pr.date)+(pr.errors?', ошибок '+pr.errors:''):(sc==='host'?'чистка для этого аккаунта выключена':'ещё не запускалась')}</span></div>
+    <div class="tile"><span class="l">В очереди</span><span class="v">${num(q)}</span><span class="n">${sc==='future'?'до 23:00 по Москве':sc==='host'?'с 8:00 до 21:00 по Калифорнии':'до 22:00 по Калифорнии'}</span></div>
   </div>
   <section class="hero"><div class="l"><span>Главная цель обучения</span><h2>${ratio>=1.5?'Экспертные посты набирают в '+fx(ratio)+' раза меньше кликбейта':(ratio?'Экспертные посты держатся на уровне кликбейта':'Пока мало данных по типам постов')}</h2><span>Система переносит заходы кликбейта на экспертную суть. Разрыв должен сокращаться каждую неделю.</span></div>
     <div class="r">${kinds.map(k=>`<div class="hk"><div class="top"><span style="font-weight:600">${esc(KIND[k.k]||k.k)}</span><span>${num(k.v)} просмотров в среднем · ${plural(k.n,'пост','поста','постов')}</span></div><div class="tr"><div class="${k.k==='bait'?'hatch':''}" style="width:${Math.max(2,k.v/kmax*100).toFixed(1)}%;background-color:${kcol[k.k]||'#C3C8CF'}"></div></div></div>`).join('')}</div></section>
@@ -442,7 +444,7 @@ function benchSection(){
   const sorted=B.slice().sort((a,b)=>score(b)-score(a)), shown=sorted.slice(0,S.bMore);
   const m=(v,l)=>v?`<span><b>${num(v)}</b> ${l}</span>`:'';
   return `<section class="card"><div class="hd"><div><h2>Бенчмарки из лент</h2><div class="sub" style="margin-top:4px">Посты и ролики, которые система нашла в лентах Threads и Instagram в вашем Chrome, за 30 дней</div></div>
-    <div class="ctr">${segBtns([['pavel','Личный'],['future','ФЬЮЧЕ']],S.bScope,'bScope','soft')}${segBtns([['','Все'],['threads','Threads'],['reels','Reels']],S.bPlat,'bPlat','soft')}</div></div>
+    <div class="ctr">${segBtns([['pavel','Личный'],['host','Ведущий'],['future','ФЬЮЧЕ']],S.bScope,'bScope','soft')}${segBtns([['','Все'],['threads','Threads'],['reels','Reels']],S.bPlat,'bPlat','soft')}</div></div>
     ${shown.length?`<div class="posts">${shown.map(b=>`<a class="post" href="${esc(b.url)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">
       <div class="tags"><span class="tag">${b.platform==='reels'?'Reels':'Threads'}</span>${b.author?`<span class="tag">@${esc(b.author.replace(/^@/,''))}</span>`:''}${b.hook?`<span class="tag">${esc(FMT[b.hook]||b.hook)}</span>`:''}<span class="tag">${esc(dte(b.first_at||b.at))}</span></div>
       <span class="tx">${esc(b.text||'')}</span>
@@ -486,7 +488,7 @@ function scrJournal(){
   const list=all.filter(l=>S.jrArea==='all'||l.area===S.jrArea);
   const stop=(EXTRA&&EXTRA.stop&&EXTRA.stop[S.jrScope])||[];
   return `<div class="chips">${['all','threads','feed','reels','stories'].map(a=>`<button class="btn ${a===S.jrArea?'':'ghost'}" data-act="jrArea" data-v="${a}" aria-pressed="${a===S.jrArea}" style="min-height:44px">${a==='all'?'Все':AREA[a]} <span style="opacity:.7">${cnt(a)}</span></button>`).join('')}</div>
-  <section class="card"><div class="hd"><h2>Правила</h2><span class="sub">${plural(list.length,'правило','правила','правил')} · ${S.jrScope==='future'?'ФЬЮЧЕ':'личные аккаунты'}</span></div><div class="lessons">${list.map(l=>lessonHtml(l,true)).join('')||'<div class="empty">Правил нет.</div>'}</div></section>
+  <section class="card"><div class="hd"><h2>Правила</h2><span class="sub">${plural(list.length,'правило','правила','правил')} · ${S.jrScope==='pavel'?'личные аккаунты':SCN[S.jrScope]}</span></div><div class="lessons">${list.map(l=>lessonHtml(l,true)).join('')||'<div class="empty">Правил нет.</div>'}</div></section>
   <section class="card"><div class="hd"><h2>Стоп-лист тем</h2><span class="sub">${plural(stop.length,'тема','темы','тем')}</span></div>${stop.length?`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px">${stop.map(s=>`<div style="border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px"><span class="chip" style="background:var(--warnSoft);color:var(--warnInk)">до ${esc(dte(s.until)||s.until||'—')}</span><span style="font-size:14px;font-weight:500">${esc(s.topic)}</span><span class="sub" style="font-size:12px">${esc(s.reason||'')}</span></div>`).join('')}</div>`:'<div class="empty">Стоп-лист пуст.</div>'}</section>`;
 }
 
@@ -496,12 +498,12 @@ function render(status){
   if(!DATA) return;
   const sc=S.screen, d=S.days;
   let accSeg='';
-  if(sc==='th') accSeg=segBtns([['pavel','Личный'],['future','ФЬЮЧЕ']],S.thAcc,'thAcc');
+  if(sc==='th') accSeg=segBtns([['pavel','Личный'],['host','Ведущий'],['future','ФЬЮЧЕ']],S.thAcc,'thAcc');
   if(sc==='ig') accSeg=segBtns([['imm','@pabeloglazov'],['pi','injury'],['future','ФЬЮЧЕ']],S.igAcc,'igAcc');
-  if(sc==='jr') accSeg=segBtns([['pavel','Личный'],['future','ФЬЮЧЕ']],S.jrScope,'jrScope');
+  if(sc==='jr') accSeg=segBtns([['pavel','Личный'],['host','Ведущий'],['future','ФЬЮЧЕ']],S.jrScope,'jrScope');
   const perSeg = (sc==='comp'||sc==='jr') ? '' : segBtns([[7,'7 дн'],[14,'14 дн'],[30,'30 дн']],d,'days','per');
   const rl=EXTRA&&EXTRA.reels_last;
-  const sub = status || ({ov:'Все площадки · '+d+' дней',th:(S.thAcc==='future'?'ФЬЮЧЕ':'Личный @pabeloglazov')+' · '+d+' дней',ig:ACC[S.igAcc]+' · '+d+' дней'+(rl&&rl.at?' · ролики собраны '+fmtTime(rl.at):''),comp:'Чужие ролики и посты, которые выстрелили, и что из них взять себе',jr:'Правила, по которым система пишет посты и сценарии. Обновляются сами по статистике'})[sc];
+  const sub = status || ({ov:'Все площадки · '+d+' дней',th:SCN[S.thAcc]+' · '+d+' дней',ig:ACC[S.igAcc]+' · '+d+' дней'+(rl&&rl.at?' · ролики собраны '+fmtTime(rl.at):''),comp:'Чужие ролики и посты, которые выстрелили, и что из них взять себе',jr:'Правила, по которым система пишет посты и сценарии. Обновляются сами по статистике'})[sc];
   const h = new Date().toLocaleString('ru-RU',{timeZone:'America/Los_Angeles',hour:'numeric',hour12:false});
   const greet = h<5?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер';
   const title = ({ov:greet+', Павел',th:'Threads',ig:'Instagram',comp:'Конкуренты',jr:'Журнал выводов'})[sc];
@@ -510,7 +512,7 @@ function render(status){
   $('#app').innerHTML = `<div class="shell">
     <header class="top"><button class="pill" data-act="go" data-v="ov"><span class="logo">A</span><b style="font-size:16px">Автопостинг</b></button>
       <nav class="tabs" aria-label="Разделы">${NAV.map(([k,t])=>`<button data-act="go" data-v="${k}" class="${k===sc?'on':''}" ${k===sc?'aria-current="page"':''}>${t}</button>`).join('')}</nav>
-      <div class="pill"><span class="logo" style="background:var(--soft);color:var(--ink);font-size:14px">ПБ</span><span style="display:flex;flex-direction:column"><b style="font-size:14px">Павел Белоглазов</b><span class="sub" style="font-size:12px">2 Threads · 3 Instagram</span></span></div></header>
+      <div class="pill"><span class="logo" style="background:var(--soft);color:var(--ink);font-size:14px">ПБ</span><span style="display:flex;flex-direction:column"><b style="font-size:14px">Павел Белоглазов</b><span class="sub" style="font-size:12px">3 Threads · 3 Instagram</span></span></div></header>
     <div class="body">
       <aside class="rail" aria-label="Быстрые переходы">
         <div class="railgrp"><button class="rbtn ${dark?'':'on'}" data-act="theme" data-v="light" aria-label="Светлая тема">${ICON.sun}</button><button class="rbtn ${dark?'on':''}" data-act="theme" data-v="dark" aria-label="Тёмная тема">${ICON.moon}</button></div>
