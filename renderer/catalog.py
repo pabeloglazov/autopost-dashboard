@@ -1,4 +1,5 @@
 """Read the effective admin fields, including corrections after submission."""
+from chorus import selection
 import os, re, json, psycopg
 from pathlib import Path
 from urllib.parse import urlsplit,unquote
@@ -32,9 +33,13 @@ def day(date):
             if not (artist and title and re.fullmatch('[0-9a-f-]{36}',rid)):continue
             p=next((w for w in WEEK if w['link']==link and link and w['date']==date),{})
             item=dict(date=date,artist=artist,title=title,link=link,id=rid,album=album,
-                   time=p.get('time','12:00'))
-            item['verse']=excerpt(c.get('16') or '',album)
-            if not item['verse']:item['blocked']='lyrics'
+                   time=p.get('time','12:00'),file=p.get('file'))
+            hook=selection(c.get('16') or '',album)
+            if hook:
+                item['_hook']=hook
+                i=hook['index']
+                item['verse']=hook['lines'][i:i+4]
+            else:item['blocked']='chorus'
             if not re.fullmatch(r'https://band\.link/[\w.-]+/?',link):item['blocked']='link'
             for n,kind in [('14','audio'),('15','cover')]:
                 match=re.search(r'/files/([a-f0-9-]{36})/download',c.get(n) or '')
@@ -56,19 +61,3 @@ def day(date):
                 else:item['blocked']='source'
             out.append(item)
         return sorted(out,key=lambda x:x['time'])
-
-def excerpt(text,album):
-    """Use the first track only. Never fill a short lyric with another song."""
-    if album:
-        parts=re.split(r'(?m)^[ \t]*\d+[.)][^\n]*(?:\n|$)',text.strip())
-        if len(parts)<2 or parts[0].strip():return []
-        text=parts[1]
-    blocks=[[]]
-    for raw in text.splitlines():
-        line=raw.strip()
-        if not line or re.fullmatch(r'\[.*?\]|(?:припев|куплет|бридж|вступление|проигрыш|chorus|verse|bridge|intro)\s*\d*[:.]?',line,re.I):
-            if blocks[-1]:blocks.append([])
-            continue
-        if len(line)>240 or re.search(r'https?://|www\.',line,re.I):return []
-        blocks[-1].append(line)
-    return next((b[:4] for b in blocks if len(b)>=4),[])

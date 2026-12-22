@@ -9,6 +9,7 @@ from flask import Flask, request, abort, send_file
 from google.cloud import storage
 from PIL import Image, ImageFont, ImageDraw, ImageOps, ImageEnhance
 from catalog import day
+from chorus import cue
 app=Flask(__name__)
 KEY=os.environ['FEED_KEY']
 def today():
@@ -25,11 +26,12 @@ def clip(x,bg):
             return subprocess.check_output(['ffmpeg','-loglevel','error','-nostdin']+args,cwd=tmp,timeout=135)
 
         with open(tmp+'/track','wb') as f:f.write(get(x['_audio']))
-        samples=array.array('h',ff(['-i','track','-vn','-ac','1','-ar','2000','-t','180','-f','s16le','-']))
-        energy=[math.sqrt(sum(v*v for v in samples[i:i+2000])/2000) for i in range(0,len(samples)-1999,2000)]
-        if len(energy)<15 or max(energy)<50:raise ValueError('invalid audio')
-        start=max(range(min(12,len(energy)-15),len(energy)-14),key=lambda i:sum(energy[i:i+15]))
-        encode(tmp,bg,samples,start)
+        a,b=cue(x,tmp)
+        if a<0 or not 3000<=b-a<=45000:raise ValueError('bad timing')
+        start,duration=a/1000,(b-a)/1000
+        samples=array.array('h',ff(['-ss',str(start),'-i','track','-vn','-ac','1','-ar','2000','-t',str(duration),'-f','s16le','-']))
+        if len(samples)<duration*2000-100 or max(samples)<50:raise ValueError('invalid audio')
+        encode(tmp,bg,samples,start,duration)
         with open(tmp+'/clip.mp4','rb') as f:return f.read()
 def render(date,rid,version):
     with render_lock:return cached_render(date,rid,version)

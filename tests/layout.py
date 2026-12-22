@@ -28,8 +28,19 @@ for text in ['Небо на земле (Acoustic)', 'Как прекрасен �
     assert ''.join(rows).replace(' ','')==text.replace(' ','').rstrip('.')
     print(f.size,len(rows),round(max(map(f.getlength,rows))))
 
-from catalog import excerpt
-assert excerpt("1. First\na\nb\n2. Second\nc\nd\ne\nf",True)==[]
-assert excerpt("1. Song\n[Припев]\na\nb\nc\nd\ne",True)==list("abcd")
-assert excerpt("Припев:\na\nb\nc\nd",False)==list("abcd")
-assert not excerpt("",False)
+from chorus import selection,bounds
+assert selection("1. First\na\nb\n2. Second\nc\nd\ne\nf",True) is None
+assert selection("1. Song\n[Припев]\na\nb\nc\nd\ne",True)['index']==0
+assert selection("Припев:\na\nb\nc\nd",False)['index']==0
+assert selection("a\nb\nc\nd",False) is None
+for sep in ['\n','\n\n']:
+    text=sep.join(['A little road','a\nb\nc\nd','A little river','a\nb\nc\nd'])
+    chosen=selection(text,False)
+    assert chosen['lines'][chosen['index']:chosen['index']+4]==list('abcd')
+words=[dict(start=i*1000,end=i*1000+900,line=i,review=False) for i in range(6)]
+assert bounds(words,1)==(900,5000)
+for row in (words[:4],[dict(w,review=True) for w in words]):
+    try:bounds(row,1)
+    except ValueError:pass
+    else:raise AssertionError('unsafe cue')
+print('PASS chorus selection, album boundary, adjacent lines, low confidence')

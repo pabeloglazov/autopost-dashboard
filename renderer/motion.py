@@ -140,15 +140,15 @@ def scene(x,source):
         im.paste(sleeve,(sx,sy))
         return im
     return frame
-def encode(tmp,frame,samples,start):
+def encode(tmp,frame,samples,start,duration):
     values=[]
-    for i in range(450):
-        part=samples[start*2000+i*2000//30:start*2000+(i+1)*2000//30]
-        values.append(math.sqrt(sum(v*v for v in part)/len(part)))
-    peak=max(1,sorted(values)[425])
+    for i in range(math.ceil(duration*30)):
+        part=samples[i*2000//30:(i+1)*2000//30]
+        values.append(math.sqrt(sum(v*v for v in part)/max(1,len(part))))
+    peak=max(1,sorted(values)[int(len(values)*.94)])
     args=['ffmpeg','-nostdin','-loglevel','error','-f','rawvideo','-pix_fmt','rgb24','-s','1080x1920','-r','30','-i','pipe:0',
-        '-ss',str(start),'-i','track','-map','0:v','-map','1:a','-t','15','-pix_fmt','yuv420p',
-        '-af','afade=t=in:d=0.35,afade=t=out:st=14:d=1','-c:v','libx264','-threads','2','-preset','veryfast','-crf','19',
+        '-ss',str(start),'-i','track','-map','0:v','-map','1:a','-t',str(duration),'-pix_fmt','yuv420p',
+        '-af',f'afade=t=in:d=0.16,afade=t=out:st={duration-.23}:d=0.23','-c:v','libx264','-threads','2','-preset','veryfast','-crf','19',
         '-movflags','+faststart','-c:a','aac','-ar','48000','-ac','2','-b:a','128k','clip.mp4']
     with subprocess.Popen(args,cwd=tmp,stdin=subprocess.PIPE) as p:
         amp=0
