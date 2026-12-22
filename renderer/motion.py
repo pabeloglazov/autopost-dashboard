@@ -29,6 +29,21 @@ def lines(text,size,width,limit,bold=True):
         rows=[text[j:j+step].strip() for j in range(0,len(text),step)]
         if max(map(f.getlength,rows))<=width:return f,rows
     raise ValueError('text overflow')
+def title_step(f,rows,normal):
+    if len(rows)<2:return normal
+    # Check the actual glyphs, including accents and descenders, before tightening.
+    from PIL import ImageChops
+    masks=[]
+    for line in rows:
+        mask=Image.new('L',(1080,2*f.size))
+        ImageDraw.Draw(mask).text((0,0),line,font=f,anchor='lt',fill=255)
+        masks.append(mask)
+    upper=masks[0].filter(ImageFilter.MaxFilter(7))
+    for gap in range(round(.90*f.size),normal+12):
+        lower=Image.new('L',upper.size)
+        lower.paste(masks[1],(0,gap))
+        if not ImageChops.multiply(upper,lower).getbbox():return gap
+    return normal+12
 def scene(x,source):
     art=ImageOps.exif_transpose(Image.open(io.BytesIO(source))).convert('RGB')
     thumb=art.resize((44,44))
@@ -65,8 +80,10 @@ def scene(x,source):
     f,a=lines(x['title'],92,880,2)
     y=460
     if len(a)>1:f,a=lines(x['title'],78,880,2);y=432
-    for line in a:
-        d.text((94,y),line,font=f,fill='white',anchor='lt');y+=round(.96*f.size)
+    gap=title_step(f,a,round(.96*f.size))
+    for j,line in enumerate(a):
+        d.text((94,y+j*gap),line,font=f,fill='white',anchor='lt')
+    y+=len(a)*round(.96*f.size)
     f,a=lines(x['artist'],44,880,2,False)
     for row in a:
         d.text((96,y+16),row,font=f,fill='white',anchor='lt');y+=f.size
