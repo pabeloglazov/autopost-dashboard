@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Проверка синтаксиса
-        run: cp apps-script/Code.gs /tmp/code.js && node --check /tmp/code.js
+        run: cat apps-script/*.gs > /tmp/code.js && node --check /tmp/code.js
       - run: npm i -g --ignore-scripts @google/clasp@3.4.1
       - name: Вход в Google
         env: { CLASPRC: '${{ secrets.CLASPRC }}' }
@@ -31,7 +31,7 @@ jobs:
         run: |
           mkdir /tmp/live && cp apps-script/.clasp.json /tmp/live/
           (cd /tmp/live && clasp pull)
-          python3 deploy/check_live.py "$(ls /tmp/live/Code.*)"
+          python3 deploy/check_live.py /tmp/live
       - name: Выкладка на тот же адрес
         env: { MSG: '${{ github.event.head_commit.message }}' }
         run: |

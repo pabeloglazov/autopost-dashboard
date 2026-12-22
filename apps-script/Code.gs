@@ -36,6 +36,12 @@ function doPost(e) {
       if (!body.read_key || body.read_key !== PROPS.getProperty('READ_KEY')) return out_({ ok: false, error: 'forbidden' });
       return out_(dashExtra_(body.days || 30));
     }
+    // панель: входящие комментарии и лиды (чтение по READ_KEY, решения по APPROVE_KEY)
+    if (body.action === 'dash_inbox') {
+      if (!body.read_key || body.read_key !== PROPS.getProperty('READ_KEY')) return out_({ ok: false, error: 'forbidden' });
+      return out_(dashInbox_());
+    }
+    if (['approve_check', 'inbox_decide', 'lead_set'].indexOf(body.action) >= 0) return out_(approveAction_(body));
     // панель: профиль Threads и поиск по ключевым словам (только чтение)
     if (body.action === 'threads_me' || body.action === 'threads_search') {
       const ok = (body.read_key && body.read_key === PROPS.getProperty('READ_KEY')) || (body.key && body.key === PROPS.getProperty('SECRET'));
@@ -43,6 +49,7 @@ function doPost(e) {
       return out_(body.action === 'threads_me' ? threadsMe_() : threadsSearch_(body.q, body.search_type, body.limit));
     }
     if (!body.key || body.key !== PROPS.getProperty('SECRET')) return out_({ ok: false, error: 'forbidden' });
+    const inbox = inboxAction_(body); if (inbox) return out_(inbox);
     if (body.action === 'news_set') { PROPS.setProperty('NEWS_OFF_' + body.account, body.on ? '0' : '1'); return out_({ ok: true, account: body.account, news: !newsOff_(body.account) }); }
     if (body.action === 'ping' && newsOff_(body.account)) return out_({ ok: false, disabled: true, error: NEWS_OFF_MSG_ });
     if (body.action === 'story' && newsOff_(body.account) && String((body.meta || {}).format || 'news') === 'news') return out_({ ok: false, disabled: true, error: NEWS_OFF_MSG_ });
@@ -331,6 +338,7 @@ function threadsStatus_(account) {
 function threadsTick() {
   ['main', 'future', 'host'].forEach(function (a) {
     try { threadsTickFor_(a); } catch (e) { console.warn('threadsTick ' + a + ': ' + (e.message || e)); }
+    try { inboxSend_(a, 3); } catch (e) { console.warn('inboxSend ' + a + ': ' + (e.message || e)); }
   });
 }
 
@@ -361,9 +369,7 @@ function threadsTickFor_(account) {
     const item = q[0];
     const log = readJson_(thLogFile_(account));
     try {
-      const c = threadsApi_('post', '/me/threads', token, { media_type: 'TEXT', text: item.text });
-      Utilities.sleep(5000);
-      const p = threadsApi_('post', '/me/threads_publish', token, { creation_id: c.id });
+      const p = thPublish_(token, item);
       q.shift();
       PROPS.setProperty(thLastKey_(account), String(Date.now()));
       log.push({ at: new Date().toISOString(), ok: true, id: p.id, text: item.text.slice(0, 80) });
@@ -381,6 +387,7 @@ function threadsTickFor_(account) {
     addRecord_({
       id: published.id, platform: 'threads', account: thRecAccount_(account), kind: it.kind || 'post',
       dir: it.dir || '', format: it.format || '', tag: '', title: '', text: it.text,
+      media: it.poll ? 'poll' : it.image ? 'image' : 'text', topic: it.topic_tag || '', reuse_of: it.reuse_of || '',
       at: new Date().toISOString(), metrics: {}, metrics_at: null
     });
   }
@@ -806,7 +813,7 @@ function insightsSummary_(days, scope) {
   const brief = function (r) { return { text: (r.title || r.text || '').slice(0, 160), tag: r.tag, dir: r.dir, format: r.format, kind: r.kind, account: r.account, score: Math.round(score_(r) * 10) / 10, metrics: r.metrics }; };
   return {
     ok: true, days: days, scope: sc, measured_posts: recs.length,
-    threads: { by_format: group_(th, 'format'), by_dir: group_(th, 'dir'), by_kind: group_(th, 'kind'),
+    threads: { by_format: group_(th, 'format'), by_dir: group_(th, 'dir'), by_kind: group_(th, 'kind'), by_media: group_(th, 'media'), by_topic: group_(th, 'topic'),
       top: th.slice().sort(sortS).slice(0, 10).map(brief), bottom: th.slice().sort(sortS).reverse().slice(0, 5).map(brief) },
     stories: { by_tag: group_(ig, 'tag'), by_dir: group_(ig, 'dir'), by_account: group_(ig, 'account'),
       top: ig.slice().sort(sortS).slice(0, 10).map(brief), bottom: ig.slice().sort(sortS).reverse().slice(0, 5).map(brief) }
