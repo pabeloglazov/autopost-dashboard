@@ -27,3 +27,9 @@ for text in ['Небо на земле (Acoustic)', 'Как прекрасен �
     assert len(rows)<=2 and all(f.getlength(s)<=880 for s in rows)
     assert ''.join(rows).replace(' ','')==text.replace(' ','').rstrip('.')
     print(f.size,len(rows),round(max(map(f.getlength,rows))))
+
+from catalog import excerpt
+assert excerpt("1. First\na\nb\n2. Second\nc\nd\ne\nf",True)==[]
+assert excerpt("1. Song\n[Припев]\na\nb\nc\nd\ne",True)==list("abcd")
+assert excerpt("Припев:\na\nb\nc\nd",False)==list("abcd")
+assert not excerpt("",False)

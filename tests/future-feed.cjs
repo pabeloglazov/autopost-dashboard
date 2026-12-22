@@ -10,7 +10,7 @@ const x={PROPS:{getProperty:k=>props.get(k),setProperty:(k,v)=>props.set(k,v),de
  return {status_code:'FINISHED'}
  }}
 vm.createContext(x);vm.runInContext(fs.readFileSync('apps-script/Editorial.gs','utf8')+'\n'+fs.readFileSync('apps-script/FutureFeed.gs','utf8'),x)
-const item={artist:'Group',title:'Song',caption:'hello',id:'id',date:'2026-12-23',time:'12:00',link:'https://band.link/test'}
+const item={artist:'Group',title:'Song',verse:['a','b','c','d'],caption:'hello',id:'id',date:'2026-12-23',time:'12:00',link:'https://band.link/test'}
 let rows=[item]
 Object.assign(x,{futureClock_:()=>item.date+' 12:05',futureConfig_:()=>({enabled}),futureRecent_:()=>posts,futureLive_:()=>true,
  futureCall_:(_,path)=>path==='/day'?{date:item.date,items:rows}:{link:rows[0].link,video:rows[0].artist?'/v':null,cover:'/jpg'}})
@@ -39,3 +39,7 @@ assert.equal(x.ffConfirm_({},planItem),false)
 q.items=[]
 assert.equal(x.ffConfirm_({},planItem),true)
 console.log('PASS week boundary, editorial slot, release takes priority, late release blocks card')
+
+assert.equal(out[0].caption,'НОВЫЙ РЕЛИЗ\n\nGROUP - SONG\n\na\nb\nc\nd\n\nФЬЮЧЕ — это христианский музыкальный лейбл, цель которого помогать взращивать известность христианских артистов и качество их контента')
+assert.equal(out[2].caption,'hello')
+assert.throws(()=>x.futureCaption_({...item,verse:['a','b','c']}))

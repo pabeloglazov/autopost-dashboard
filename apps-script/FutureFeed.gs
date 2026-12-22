@@ -111,7 +111,7 @@ function futureTick_(){
         stage='render';
         const v=x.card?futureCall_(cfg,'/editorial',{card:x.card}):futureCall_(cfg,'/build/'+encodeURIComponent(x.id));
         if(v.link!==x.link||!!x.artist!==!!v.video)throw Error('stale');
-        const caption=x.artist?x.artist+' • '+x.title+'\n\n'+x.caption:x.caption;
+        const caption=futureCaption_(x);
         const data=x.artist?{media_type:'REELS',share_to_feed:'true',video_url:FF_URL+v.video,cover_url:FF_URL+v.cover,caption}:
           {image_url:FF_URL+v.cover,caption};
         stage='container';
@@ -167,4 +167,11 @@ function futureInsights_(log,token,save){
       save();
     }catch(_){console.warn('Feed metrics unavailable');}
   }
+}
+
+function futureCaption_(x){
+  if(!x.artist)return x.caption;
+  if(!Array.isArray(x.verse)||x.verse.length!==4||x.verse.some(s=>typeof s!=='string'||!s.trim()||/[\r\n]/.test(s)))throw Error('lyrics');
+  const header=(x.artist+' - '+x.title).replace(/\s+/g,' ').trim().toUpperCase();
+  return ['НОВЫЙ РЕЛИЗ',header,x.verse.join('\n'),'ФЬЮЧЕ — это христианский музыкальный лейбл, цель которого помогать взращивать известность христианских артистов и качество их контента'].join('\n\n');
 }
