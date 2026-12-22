@@ -22,3 +22,8 @@ with patch.object(editorial,'news',return_value=[]):
     assert len(set(x['id'] for x in p['items']))==len(p['items'])
     for x in p['items']:check(x['card'])
 print('PASS tight typesetting, all current cards, original exercises and no-news fallback')
+for text in ['Небо на земле (Acoustic)', 'Как прекрасен этот мир, когда рождается надежда и наступает утро', 'НеразрывноеНазвание'*4, 'Без названия.']:
+    f,rows=lines(text,92,880,2)
+    assert len(rows)<=2 and all(f.getlength(s)<=880 for s in rows)
+    assert ''.join(rows).replace(' ','')==text.replace(' ','').rstrip('.')
+    print(f.size,len(rows),round(max(map(f.getlength,rows))))

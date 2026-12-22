@@ -8,7 +8,7 @@ def font(n,bold=True):
     return f
 def lines(text,size,width,limit,bold=True):
     text=text.strip().rstrip('.').strip()
-    for s in range(size,17,-2):
+    for s in range(size,33 if ' ' not in text else 17,-2):
         f=font(s,bold); a=['']
         for w in text.split():
             v=(a[-1]+' '+w).strip()
@@ -22,6 +22,12 @@ def lines(text,size,width,limit,bold=True):
                     u,w=a[j].rsplit(' ',1);v=w+' '+a[j+1]
                     if max(f.getlength(u),f.getlength(v))<max(f.getlength(a[j]),f.getlength(a[j+1])):a[j:j+2]=[u,v]
             return f,a
+    # Emergency character wrap for unbroken titles. Never silently crop the name.
+    for s in range(min(size,64),9,-1):
+        f=font(s,bold)
+        step=math.ceil(len(text)/limit)
+        rows=[text[j:j+step].strip() for j in range(0,len(text),step)]
+        if max(map(f.getlength,rows))<=width:return f,rows
     raise ValueError('text overflow')
 def scene(x,source):
     art=ImageOps.exif_transpose(Image.open(io.BytesIO(source))).convert('RGB')
@@ -36,28 +42,34 @@ def scene(x,source):
           '4.jpg':(113,98,145),'7.jpg':(28,67,98),'8.jpg':(182,132,93),
           '9.jpg':(6,79,94)}.get(x.get('file'),main)
     other=max(colors,key=lambda p:math.dist(p[1],main)*p[0]**.2)[1]
+    style={'1.jpg':2,'2.jpg':1,'3.jpg':0,'4.jpg':0,'7.jpg':1,'8.jpg':2,'9.jpg':0}.get(x.get('file'),sum(x['id'].encode())%3 if 'id' in x else 0)
     bg=Image.new('RGB',(1080,1920)); d=ImageDraw.Draw(bg)
     for y in range(1920):
         d.line((0,y,1080,y),fill=tint(main,.12+.21*math.sin(PI*y/1920)**2,1))
     light=tint(main,.81,.85)
-    d.ellipse((-125,565,1195,1885),fill=tint(main,.40,1))
-    for k in range(5):
-        y=1420+95*k
-        d.polygon([(0,1920)]+[(i,int(y+85*math.sin(i/270+k))) for i in range(0,1100,4)]+[(1080,1920)],fill=tint(other if k%2 else main,.31-.043*k,.9))
-    # Foil-like concentric arcs.
-    for r in (578,587,596):
-        d.arc((540-r,1185-r,540+r,1185+r),185,353,fill=tint(main,.56,.9),width=2)
+    if style==0:
+        for k in range(6):
+            r=660-20*k
+            d.ellipse((540-r,1295-r,540+r,1295+r),fill=tint(main,.27+k*.024,1))
+    elif style==1:
+        for k in range(10):
+            r=670-k*25
+            d.ellipse((540-r,1265-r,540+r,1265+r),outline=tint(main,.39+.04*math.cos(k),1),width=3)
+    else:
+        for k in range(10):
+            r=530-k*24
+            d.rounded_rectangle((540-r,660+12*k,540+r,2040),radius=r,fill=tint(main,.34+.032*k,.84))
     logo=Image.open('media/logo-white.png').convert('RGBA').resize((236,34))
-    bg.paste(logo,(776,337),logo)
-    d.text((68,329),'новый альбом' if x['album'] else 'новый сингл',font=font(36,False),fill=light)
-    f,a=lines(x['title'],92,940,2)
-    y=424
-    if len(a)>1:f,a=lines(x['title'],79,940,2);y=403
+    bg.paste(logo,(748,366),logo)
+    d.text((96,357),'новый альбом' if x['album'] else 'новый сингл',font=font(36,False),fill=light)
+    f,a=lines(x['title'],92,880,2)
+    y=460
+    if len(a)>1:f,a=lines(x['title'],78,880,2);y=432
     for line in a:
-        d.text((65,y),line,font=f,fill='white',anchor='lt');y+=round(.96*f.size)
-    f,a=lines(x['artist'],46,940,2,False)
+        d.text((94,y),line,font=f,fill='white',anchor='lt');y+=round(.96*f.size)
+    f,a=lines(x['artist'],44,880,2,False)
     for row in a:
-        d.text((68,y+20),row,font=f,fill='white',anchor='lt');y+=f.size
+        d.text((96,y+16),row,font=f,fill='white',anchor='lt');y+=f.size
     side=750
     sleeve=ImageOps.pad(art,(side,side),method=Image.Resampling.LANCZOS,color=main)
     shadow=Image.new('L',(880,880));ImageDraw.Draw(shadow).rectangle((65,65,814,814),fill=175)
@@ -81,20 +93,34 @@ def scene(x,source):
         im=bg.copy();dr=ImageDraw.Draw(im)
         for k in range(20):
             cx=(k*307+31)%1080;cy=(k*619+130)%1920+24*math.sin(2*t+k)
-            if 295<cy<650:continue
+            if 285<cy<705:continue
             r=3+10*(.5+.5*math.sin(t*4+k))**2+level*5
             dr.polygon([(cx,cy-r*1.6),(cx+r*.25,cy-r*.22),(cx+r,cy),(cx+r*.25,cy+r*.22),(cx,cy+r*1.6),(cx-r*.25,cy+r*.22),(cx-r,cy),(cx-r*.25,cy-r*.22)],fill=light)
-        sy=683
-        dx=383+round(29*math.sin(t)-116*(1-min(1,i/38))**3)
-        im.paste((15,12,21),(dx,sy+43,dx+664,sy+707),mask)
-        rot=cover.rotate(-i*1.6-24*math.sin(t),resample=Image.Resampling.BILINEAR)
-        im.paste(rot,(dx,sy+43),rot)
-        im.paste((0,0,0),(16,sy-49,896,sy+831),shadow)
-        im.paste(sleeve,(73,sy))
-        for k in range(66):
-            x0=86+k*14
-            h=4+round((9+level*35)*(.6+.4*math.cos(k*.27-t*10))*math.sin(k*PI/66)**.5)
-            dr.rounded_rectangle((x0,1542-h,x0+6,1542+h),radius=3,fill='white' if k/66<=i/450 else light)
+        sy=743
+        sx=165
+        if style==0:
+            sx=95
+            dx=376+round(26*math.sin(t)-132*(1-min(1,i/38))**3)
+            im.paste((15,12,21),(dx,sy+43,dx+664,sy+707),mask)
+            rot=cover.rotate(-i*1.6-24*math.sin(t),resample=Image.Resampling.BILINEAR)
+            im.paste(rot,(dx,sy+43),rot)
+        elif style==1:
+            # A constellation of highlights follows the engraved rings.
+            for k in range(14):
+                angle=t*(1 if k%2 else -1)+2*PI*k/14
+                radius=445+25*(k%4)
+                u=540+radius*math.cos(angle)
+                v=1265+radius*math.sin(angle)
+                r=4+(k%4)*2+4*level
+                dr.ellipse((u-r,v-r,u+r,v+r),fill=light)
+        else:
+            for k in range(10):
+                r=530-k*24
+                a=180+180*((.5+.42*math.sin(t+k*.43)))
+                dr.arc((540-r,660+12*k,540+r,660+12*k+2*r),a-11,a+11,fill=light,width=4)
+            sy+=16
+        im.paste((0,0,0),(sx-65,sy-49,sx+815,sy+831),shadow)
+        im.paste(sleeve,(sx,sy))
         return im
     return frame
 def encode(tmp,frame,samples,start):
