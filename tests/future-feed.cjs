@@ -6,7 +6,7 @@ const x={PROPS:{getProperty:k=>props.get(k),setProperty:(k,v)=>props.set(k,v),de
  api_:(m,path,t,data)=>{
  if(path==='/me/media'){out.push(data);return {id:'container'}}
  if(path==='/me/media_publish'){if(fail)throw Error('timeout');return {id:'published'}}
- if(path==='/published?fields=id,permalink')return {id:'published',permalink:'url'}
+ if(path==='/published?fields=id,permalink,timestamp')return {id:'published',permalink:'url'}
  return {status_code:'FINISHED'}
  }}
 vm.createContext(x);vm.runInContext(fs.readFileSync('apps-script/FutureFeed.gs','utf8'),x)
@@ -21,3 +21,7 @@ log=[];posts=[];enabled=false;tick();enabled=true;rows=[{...item,link:'https://b
 log=[];rows=[item];fail=true;assert.throws(tick);fail=false;tick();assert.equal(out.length,2);assert.equal(log[0].state,'sending')
 rows=[{...item,id:'post',artist:'',link:''}];tick();assert.ok(out[2].image_url);assert.ok(!out[2].video_url)
 console.log('PASS single publish, manual duplicate, pause, native schedule, ambiguous timeout, photo')
+const record={publishedAt:new Date(Date.now()-73*3600000).toISOString(),state:'published',media:'sample'}
+x.metricValues_=()=>({reach:500,saved:12,comments:3})
+x.futureInsights_([record],1,()=>{})
+assert.equal(record.h72.savedPer1000,24);assert.equal(record.h24,undefined)

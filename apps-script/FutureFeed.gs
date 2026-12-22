@@ -66,6 +66,9 @@ function futureTick_(){
     const log=readJson_(FF_LOG);
     const save=()=>writeJson_(FF_LOG,log);
     const due=q.items.filter(x=>x.date===date&&x.time<=hm);
+    if(cfg.enabled && log.length){
+      try{futureInsights_(log,token_('future'),save);}catch(_){console.warn('Insights unavailable');}
+    }
     if(!due.length && !(cfg.probe && !cfg.enabled))return health('idle');
     stage='instagram';
     const token=token_('future'),recent=futureRecent_(token);
@@ -92,7 +95,7 @@ function futureTick_(){
         log.push(rec);save();
       }
       const set=state=>{rec.state=state;rec.at=futureClock_();save();};
-      if(hit){rec.url=hit.permalink;rec.media=hit.id;set('published');continue;}
+      if(hit){rec.publishedAt=hit.timestamp;rec.url=hit.permalink;rec.media=hit.id;set('published');continue;}
       if(FF_NATIVE.includes(x.link.split('/').pop())){set('native');continue;}
       if(rec.state==='sending'||rec.state==='accepted'){pending.push('review '+x.title);continue;}
       if(x.blocked){pending.push(x.blocked+' '+x.title);continue;}
@@ -123,7 +126,7 @@ function futureTick_(){
       if(status!=='FINISHED')return health('processing');
       stage='recheck';
       const dup=futureRecent_(token).find(m=>futureMatch_(x,m));
-      if(dup){rec.url=dup.permalink;set('published');continue;}
+      if(dup){rec.publishedAt=dup.timestamp;rec.media=dup.id;rec.url=dup.permalink;set('published');continue;}
       if(futureClock_().slice(0,10)!==date||futureConfig_().enabled!==true||
         !futureCall_(cfg,'/day').items.some(y=>!y.blocked&&y.id===x.id&&y.link===x.link&&futureKey_(y)===key))return health('changed');
       // Durable fence BEFORE the only irreversible call. Never replay an ambiguous response.
@@ -132,12 +135,31 @@ function futureTick_(){
       set('accepted');
       stage='verify';
       if(rec.media){
-        const post=api_('get','/'+rec.media+'?fields=id,permalink',token);
-        if(post.id===rec.media&&post.permalink){rec.url=post.permalink;set('published');}
+        const post=api_('get','/'+rec.media+'?fields=id,permalink,timestamp',token);
+        if(post.id===rec.media&&post.permalink){rec.publishedAt=post.timestamp;rec.url=post.permalink;set('published');}
       }
       return health(rec.state);
     }
     health(cfg.enabled?(pending.join(', ').slice(0,400)||'ok'):'disabled');
   }catch(e){health('check '+stage);throw e;}
   finally{PROPS.deleteProperty('FUTURE_FEED_BUSY');}
+}
+
+// Isolate measurement failures from publication. Never backfill a missed 24h window with a 72h sample.
+function futureInsights_(log,token,save){
+  let remaining=3;
+  for(const r of log){
+    if(r.state!=='published'||!r.publishedAt||!r.media)continue;
+    const hours=(Date.now()-Date.parse(r.publishedAt))/3600000;
+    const slot=hours>=72&&hours<84?'h72':hours>=24&&hours<36?'h24':null;
+    if(!slot||r[slot])continue;
+    if(remaining--<=0)break;
+    try{
+      const m=metricValues_(api_('get','/'+r.media+'/insights?metric=reach,comments,saved',token));
+      if(!m.reach||m.comments==null||m.saved==null)continue;
+      r[slot]={at:new Date().toISOString(),reach:m.reach,comments:m.comments,saved:m.saved,
+        commentsPer1000:Math.round(m.comments*10000/m.reach)/10,savedPer1000:Math.round(m.saved*10000/m.reach)/10};
+      save();
+    }catch(_){console.warn('Feed metrics unavailable');}
+  }
 }
