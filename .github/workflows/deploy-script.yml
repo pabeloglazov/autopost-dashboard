@@ -1,0 +1,46 @@
+name: Выкладка скрипта IG Autopost
+on:
+  push:
+    branches: [main]
+    paths: ['apps-script/**', '.github/workflows/deploy-script.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy-script
+env:
+  DEPLOYMENT_ID: AKfycbxb8j2Bj9GO_wBpSwGGP6z9xsxTX8thxRUcG_1RUZf6wU_Zp8TLBSEoxB5lL5laygPw
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Проверка синтаксиса
+        run: cp apps-script/Code.gs /tmp/code.js && node --check /tmp/code.js
+      - run: npm i -g --ignore-scripts @google/clasp@3.4.1
+      - name: Вход в Google
+        env: { CLASPRC: '${{ secrets.CLASPRC }}' }
+        run: |
+          if [ -z "$CLASPRC" ]; then echo "::error::Нет секрета CLASPRC"; exit 1; fi
+          umask 077; printf '%s' "$CLASPRC" > ~/.clasprc.json
+      - name: Сверка с живым кодом
+        run: |
+          mkdir /tmp/live && cp apps-script/.clasp.json /tmp/live/
+          (cd /tmp/live && clasp pull)
+          python3 deploy/check_live.py "$(ls /tmp/live/Code.*)"
+      - name: Выкладка на тот же адрес
+        env: { MSG: '${{ github.event.head_commit.message }}' }
+        run: |
+          cd apps-script
+          clasp push -f
+          clasp create-deployment -i "$DEPLOYMENT_ID" -d "$(printf '%s' "${MSG:-GitHub}" | head -n1 | cut -c1-80)"
+      - name: Проверка адреса
+        run: |
+          sleep 5
+          curl -sSL --retry 3 "https://script.google.com/macros/s/$DEPLOYMENT_ID/exec" | tee /dev/stderr | grep -q '"service":"autopost"'
+      - if: always()
+        run: rm -f ~/.clasprc.json

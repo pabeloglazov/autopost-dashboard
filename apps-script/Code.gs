@@ -422,7 +422,10 @@ function threadsPrune_(account, minHours, maxHours, dryRun) {
     let m = r.metrics || {};
     try { m = Object.assign({}, m, threadsInsights_(r)); } catch (e) { errors.push({ id: r.id, error: String(e.message || e).slice(0, 160) }); return; }
     const short = { id: r.id, kind: r.kind, text: String(r.text || '').slice(0, 100), views: m.views || 0, replies: m.replies || 0 };
-    if ((m.replies || 0) > 0) { kept.push(short); return; }
+    if (acc === 'host') { // ведущий: удаляем только посты совсем без реакций; без цифр от API не трогаем
+      if (typeof m.likes !== 'number' || typeof m.replies !== 'number') { errors.push({ id: r.id, error: 'no metrics' }); return; }
+      if (m.likes + m.replies + (m.reposts || 0) + (m.quotes || 0) + (m.shares || 0) > 0) { kept.push(short); return; }
+    } else if ((m.replies || 0) > 0) { kept.push(short); return; }
     if (dryRun) { deleted.push(short); return; }
     try { threadsApi_('delete', '/' + r.id, token); r.deleted_at = new Date().toISOString(); r.metrics = m; r.metrics_at = r.deleted_at; deleted.push(short); }
     catch (e) { errors.push({ id: r.id, error: String(e.message || e).slice(0, 160) }); }
@@ -517,7 +520,8 @@ function collectInsights() {
 /* ===== Авточистка Threads: раз в день удаляет посты без комментариев ===== */
 const AUTO_PRUNE_PLAN = [
   { account: 'main', tz: 'America/Los_Angeles', hour: 6 },
-  { account: 'future', tz: 'Europe/Moscow', hour: 8 }
+  { account: 'future', tz: 'Europe/Moscow', hour: 8 },
+  { account: 'host', tz: 'America/Los_Angeles', hour: 6 }
 ];
 
 function ensurePruneTrigger_() {
