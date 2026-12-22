@@ -3,6 +3,8 @@ import os, time, hmac, tempfile, io, subprocess, math, array, sys
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from functools import lru_cache
+from threading import Lock
+render_lock=Lock()
 from flask import Flask, request, abort, send_file
 from google.cloud import storage
 from PIL import Image, ImageFont, ImageDraw, ImageOps, ImageEnhance
@@ -29,13 +31,15 @@ def clip(x,bg):
         start=max(range(min(12,len(energy)-15),len(energy)-14),key=lambda i:sum(energy[i:i+15]))
         encode(tmp,bg,samples,start)
         with open(tmp+'/clip.mp4','rb') as f:return f.read()
-@lru_cache(maxsize=4)
 def render(date,rid,version):
+    with render_lock:return cached_render(date,rid,version)
+@lru_cache(maxsize=4)
+def cached_render(date,rid,version):
     x=next(i for i in day(date) if i['id']==rid and stamp(i)==version and not i.get('blocked'))
-    if not x['artist']:return open('media/'+x['file'],'rb').read(),None
+    if not x['artist']:return jpeg(CURRENT[x['file']]),None
     bg=poster(x)
     b=io.BytesIO()
-    bg(0,.4).save(b,'JPEG',quality=95,subsampling=0)
+    bg(60,.55).save(b,'JPEG',quality=95,subsampling=0)
     return b.getvalue(),clip(x,bg)
 def sign(path):
     return hmac.digest(KEY.encode(),path.encode(),'sha256').hex()
@@ -65,7 +69,7 @@ def media(date,rid,version,expiry,ext):
     if not data:abort(404)
     return send_file(io.BytesIO(data),mimetype='image/jpeg' if ext=='jpg' else 'video/mp4',conditional=True)
 
-from editorial import weekly,jpeg
+from editorial import weekly,jpeg,CURRENT
 from datetime import date
 import json,base64
 @app.post('/plan')

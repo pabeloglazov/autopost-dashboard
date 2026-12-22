@@ -69,14 +69,14 @@ def jpeg(v):
     fg='white' if idx==2 else '#171624'
     logo=Image.open('media/logo-'+('white' if idx==2 else 'dark')+'.png').convert('RGBA').resize((232,34))
     im.paste(logo,(788,66),logo)
-    d.text((62,58),tag,font=font(37),fill=fg)
-    y=172
-    for text,size,n in [(title,86,3),(deck,46,4)]:
-        f,a=lines(text,size,954,n)
+    d.text((62,58),tag.lower(),font=font(36,False),fill=fg)
+    y=173
+    for text,size,n in [(title,90,2),(deck,48,3)]:
+        f,a=lines(text,size,954,n,n==2)
         for line in a:
             d.text((60,y),line,font=f,fill=fg,anchor='lt')
-            y+=int(f.size*1.08)
-        y+=20
+            y+=round(f.size*(.97 if n==2 else 1.01))
+        y+=26
     if y>725:raise ValueError('overflow')
     art=Image.open(f'media/art{idx}.png').convert('RGBA')
     im.paste(art,(0,702),art)
@@ -167,3 +167,11 @@ def weekly(start,data,today):
         ds=(start+timedelta(days=n)).isoformat()
         p.update(id='editorial-'+ds,date=ds,artist='',link='',time='18:30')
     return dict(start=start.isoformat(),items=picks,counts=dict(own=len(own),competitors=len(data.get('other',[])),headlines=len(stories)),scores=weight)
+
+# Current-week cards share the same typography as automatically selected cards.
+CURRENT={
+ '5.jpg':[3,'instagram','С кем ты споёшь второй куплет?','Запиши первый куплет один, а для второго позови в соавторы вокалиста'],
+ '6.jpg':[2,'youtube','Как из Shorts перейти к полной песне?','В Студии YouTube открой «Видео по теме» и выбери полную запись с канала'],
+ '10.jpg':[7,'apple music','Как оживить обложку для сторис?','Открой Promote в Apple Music for Artists и сделай короткое видео из обложки'],
+ '11.jpg':[0,'воршип-лидерам','Зал молчит из-за тональности?','Спойте припев на тон ниже и попросите подпеть того, кто обычно за пультом'],
+ '12.jpg':[4,'яндекс музыка','Где включить анонс до премьеры?','В BandLink открой кабинет Яндекс Музыки и выбери «Новые и будущие релизы»']}
