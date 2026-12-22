@@ -26,6 +26,10 @@ function doPost(e) {
   let body;
   try { body = JSON.parse(e.postData.contents); } catch (err) { return out_({ ok: false, error: 'bad json' }); }
   try {
+    if (body.action === 'future_feed_status') {
+      if (!body.read_key || body.read_key !== PROPS.getProperty('READ_KEY')) return out_({ok:false,error:'forbidden'});
+      return out_(futureStatus_());
+    }
     // панель: только чтение по READ_KEY
     if (body.action === 'analytics') {
       if (!body.read_key || body.read_key !== PROPS.getProperty('READ_KEY')) return out_({ ok: false, error: 'forbidden' });
@@ -340,6 +344,7 @@ function threadsTick() {
     try { threadsTickFor_(a); } catch (e) { console.warn('threadsTick ' + a + ': ' + (e.message || e)); }
     try { inboxSend_(a, 3); } catch (e) { console.warn('inboxSend ' + a + ': ' + (e.message || e)); }
   });
+  try { futureTick_(); } catch (_) { console.warn('Check Future feed status'); }
 }
 
 // Окно публикации: Павел — 7:00–22:00 по Калифорнии, ФЬЮЧЕ — 9:00–23:00 по Москве (аудитория в России и СНГ).

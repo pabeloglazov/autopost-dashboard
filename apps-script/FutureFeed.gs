@@ -1,0 +1,141 @@
+// Pavel / Codex. Feed only. Stories and Threads keep their own queues.
+const FF_URL='https://fuche-feed-440349530764.us-central1.run.app';
+const FF_LOG='fuche-feed-log.json';
+const FF_NATIVE=['valsNadezhdy','niVysotaNiGlubina','rozhden'];
+function futureConfig_(){
+  const it=folder_().getFilesByName('fuche-feed-control.json');
+  if(!it.hasNext())throw Error('configuration');
+  const cfg=JSON.parse(it.next().getBlob().getDataAsString());
+  if(it.hasNext()||cfg.url!==FF_URL||!cfg.key)throw Error('configuration');
+  return cfg;
+}
+function futureCall_(cfg,path){
+  const r=UrlFetchApp.fetch(FF_URL+path,{method:'post',headers:{'X-Feed-Key':cfg.key},followRedirects:false,muteHttpExceptions:true});
+  if(r.getResponseCode()!==200)throw Error('renderer '+r.getResponseCode());
+  return JSON.parse(r.getContentText());
+}
+function futureClock_(){return Utilities.formatDate(new Date(),'Europe/Moscow','yyyy-MM-dd HH:mm');}
+function futureNorm_(s){return String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9]/g,'');}
+function futureKey_(x){return x.artist?futureNorm_(x.artist)+'/'+futureNorm_(x.title):x.id;}
+function futureMatch_(x,m){
+  const s=futureNorm_(m.caption);
+  if(x.artist)return s.includes(futureNorm_(x.title))&&s.includes(futureNorm_(x.artist.split(/ feat\.|,| & /i)[0]));
+  return s.includes(futureNorm_(x.caption).slice(0,42));
+}
+function futureRecent_(token){
+  if(api_('get','/me?fields=username',token).username!=='futurepeoplemusic')throw Error('account');
+  const data=api_('get','/me/media?fields=id,caption,permalink,timestamp&limit=100',token).data;
+  if(!Array.isArray(data)||!data.length)throw Error('history');
+  return data;
+}
+function futureLive_(url){
+  if(!/^https:\/\/band\.link\/[\w.-]+\/?$/.test(url))return false;
+  const r=UrlFetchApp.fetch(url,{muteHttpExceptions:true,headers:{'Accept-Language':'ru'}});
+  return r.getResponseCode()===200&&/class="el-link__action"[^>]*>\s*(Слушать|Listen)\s*</i.test(r.getContentText());
+}
+function futureStatus_(){
+  const cfg=futureConfig_(), clock=futureClock_();
+  const status={ok:true,enabled:cfg.enabled,clock,last:PROPS.getProperty('FUTURE_FEED_HEALTH'),
+    timer:ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()==='threadsTick'),
+    log:readJson_(FF_LOG).slice(-15)};
+  try{
+    const list=futureCall_(cfg,'/day').items;
+    status.today=list.map(x=>[x.title,x.time,x.blocked||'ready']);
+  }catch(_){status.renderer='unavailable';}
+  try{status.recent=futureRecent_(token_('future')).slice(0,4).map(m=>m.permalink);}catch(_){status.instagram='unavailable';}
+  const probe=PROPS.getProperty('FF_PROBE');
+  if(probe&&/^\d+$/.test(probe))try{status.test=api_('get','/'+probe+'?fields=status_code',token_('future')).status_code;}catch(_){status.test='expired';}
+  return status;
+}
+function futureTick_(){
+  const now=futureClock_(),date=now.slice(0,10),hm=now.slice(11);
+  if(hm<'08:00')return;
+  const claimed=withLock_(()=>{
+    if(Number(PROPS.getProperty('FUTURE_FEED_BUSY'))>Date.now())return false;
+    PROPS.setProperty('FUTURE_FEED_BUSY',String(Date.now()+390000));return true;
+  });
+  if(!claimed)return;
+  let stage='config';
+  const health=s=>PROPS.setProperty('FUTURE_FEED_HEALTH',now+' '+s);
+  try{
+    const cfg=futureConfig_();
+    stage='catalog';
+    const q=futureCall_(cfg,'/day');
+    if(q.date!==date)throw Error('date');
+    const log=readJson_(FF_LOG);
+    const save=()=>writeJson_(FF_LOG,log);
+    const due=q.items.filter(x=>x.date===date&&x.time<=hm);
+    if(!due.length)return health('idle');
+    stage='instagram';
+    const token=token_('future'),recent=futureRecent_(token);
+    // One private, unposted container to verify Meta ingestion during commissioning.
+    if(!cfg.enabled && cfg.probe===true && !PROPS.getProperty('FF_PROBE') && date==='2026-12-22'){
+      const demo=q.items.find(x=>x.link==='https://band.link/valsNadezhdy');
+      if(demo && futureLive_(demo.link)){
+        stage='probe';
+        const v=futureCall_(cfg,'/build/'+demo.id);
+        PROPS.setProperty('FF_PROBE','started');
+        const id=api_('post','/me/media',token,{media_type:'REELS',video_url:FF_URL+v.video,cover_url:FF_URL+v.cover,share_to_feed:'true'}).id;
+        PROPS.setProperty('FF_PROBE',String(id));
+      }
+    }
+    let pending=[];
+    for(const x of due){
+      const key=futureKey_(x);
+      let rec=log.find(r=>r.id===x.id||r.key===key||(x.link&&r.link===x.link));
+      if(rec&&rec.state==='published')continue;
+      const hit=recent.find(m=>(rec&&rec.media===m.id)||futureMatch_(x,m));
+      if(!rec){
+        rec={id:x.id,key,link:x.link,title:x.title,date,state:'waiting'};
+        log.push(rec);save();
+      }
+      const set=state=>{rec.state=state;rec.at=futureClock_();save();};
+      if(hit){rec.url=hit.permalink;rec.media=hit.id;set('published');continue;}
+      if(FF_NATIVE.includes(x.link.split('/').pop())){set('native');continue;}
+      if(rec.state==='sending'||rec.state==='accepted'){pending.push('review '+x.title);continue;}
+      if(x.blocked){pending.push(x.blocked+' '+x.title);continue;}
+      stage='BandLink';
+      if(x.artist&&!futureLive_(x.link)){pending.push('presave '+x.title);continue;}
+      if(cfg.enabled!==true)continue;
+      if(!rec.container){
+        stage='render';
+        const v=futureCall_(cfg,'/build/'+encodeURIComponent(x.id));
+        if(v.link!==x.link||!!x.artist!==!!v.video)throw Error('stale');
+        const caption=x.artist?x.artist+' • '+x.title+'\n\n'+x.caption:x.caption;
+        const data=x.artist?{media_type:'REELS',share_to_feed:'true',video_url:FF_URL+v.video,cover_url:FF_URL+v.cover,caption}:
+          {image_url:FF_URL+v.cover,caption};
+        stage='container';
+        rec.container=api_('post','/me/media',token,data).id;
+        if(!rec.container)throw Error('container');
+        set('processing');
+      }
+      stage='processing';
+      let status;
+      for(let i=0;i<5;i++){
+        status=api_('get','/'+rec.container+'?fields=status_code',token).status_code;
+        if(status!=='IN_PROGRESS')break;
+        Utilities.sleep(4000);
+      }
+      if(status==='ERROR'||status==='EXPIRED'){delete rec.container;set('failed');return health('container '+status);}
+      if(status==='PUBLISHED'){set('accepted');continue;}
+      if(status!=='FINISHED')return health('processing');
+      stage='recheck';
+      const dup=futureRecent_(token).find(m=>futureMatch_(x,m));
+      if(dup){rec.url=dup.permalink;set('published');continue;}
+      if(futureClock_().slice(0,10)!==date||futureConfig_().enabled!==true||
+        !futureCall_(cfg,'/day').items.some(y=>!y.blocked&&y.id===x.id&&y.link===x.link&&futureKey_(y)===key))return health('changed');
+      // Durable fence BEFORE the only irreversible call. Never replay an ambiguous response.
+      set('sending');stage='publish';
+      rec.media=api_('post','/me/media_publish',token,{creation_id:rec.container}).id;
+      set('accepted');
+      stage='verify';
+      if(rec.media){
+        const post=api_('get','/'+rec.media+'?fields=id,permalink',token);
+        if(post.id===rec.media&&post.permalink){rec.url=post.permalink;set('published');}
+      }
+      return health(rec.state);
+    }
+    health(cfg.enabled?(pending.join(', ').slice(0,400)||'ok'):'disabled');
+  }catch(e){health('check '+stage);throw e;}
+  finally{PROPS.deleteProperty('FUTURE_FEED_BUSY');}
+}
