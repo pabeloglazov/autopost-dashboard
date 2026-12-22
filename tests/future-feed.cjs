@@ -9,7 +9,7 @@ const x={PROPS:{getProperty:k=>props.get(k),setProperty:(k,v)=>props.set(k,v),de
  if(path==='/published?fields=id,permalink,timestamp')return {id:'published',permalink:'url'}
  return {status_code:'FINISHED'}
  }}
-vm.createContext(x);vm.runInContext(fs.readFileSync('apps-script/FutureFeed.gs','utf8'),x)
+vm.createContext(x);vm.runInContext(fs.readFileSync('apps-script/Editorial.gs','utf8')+'\n'+fs.readFileSync('apps-script/FutureFeed.gs','utf8'),x)
 const item={artist:'Group',title:'Song',caption:'hello',id:'id',date:'2026-12-23',time:'12:00',link:'https://band.link/test'}
 let rows=[item]
 Object.assign(x,{futureClock_:()=>item.date+' 12:05',futureConfig_:()=>({enabled}),futureRecent_:()=>posts,futureLive_:()=>true,
@@ -25,3 +25,17 @@ const record={publishedAt:new Date(Date.now()-73*3600000).toISOString(),state:'p
 x.metricValues_=()=>({reach:500,saved:12,comments:3})
 x.futureInsights_([record],1,()=>{})
 assert.equal(record.h72.savedPer1000,24);assert.equal(record.h24,undefined)
+assert.equal(x.ffWeek_('2026-12-28'),'2026-12-29')
+assert.equal(x.ffWeek_('2027-01-04'),'2026-12-29')
+assert.equal(x.ffWeek_('2027-01-05'),'2027-01-05')
+const planItem={id:'editorial-2026-12-29',date:'2026-12-29',card:[0,'test'],caption:'ok',artist:'',link:''}
+const plans={weeks:{'2026-12-29':{items:[planItem]}}}
+x.ffPlans_=()=>plans
+let q={date:planItem.date,items:[]}
+x.ffArrange_({enabled:true},q,[],'18:30');assert.equal(q.items.length,1)
+q.items=[item];x.ffArrange_({enabled:true},q,[],'18:30');assert.equal(q.items.length,1);assert.equal(q.items[0],item)
+x.futureCall_=()=>q
+assert.equal(x.ffConfirm_({},planItem),false)
+q.items=[]
+assert.equal(x.ffConfirm_({},planItem),true)
+console.log('PASS week boundary, editorial slot, release takes priority, late release blocks card')

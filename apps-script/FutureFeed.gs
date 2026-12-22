@@ -9,8 +9,8 @@ function futureConfig_(){
   if(it.hasNext()||cfg.url!==FF_URL||!cfg.key)throw Error('configuration');
   return cfg;
 }
-function futureCall_(cfg,path){
-  const r=UrlFetchApp.fetch(FF_URL+path,{method:'post',headers:{'X-Feed-Key':cfg.key},followRedirects:false,muteHttpExceptions:true});
+function futureCall_(cfg,path,body){
+  const r=UrlFetchApp.fetch(FF_URL+path,{method:'post',...(body?{contentType:'application/json',payload:JSON.stringify(body)}:{}),headers:{'X-Feed-Key':cfg.key},followRedirects:false,muteHttpExceptions:true});
   if(r.getResponseCode()!==200)throw Error('renderer '+r.getResponseCode());
   return JSON.parse(r.getContentText());
 }
@@ -46,6 +46,10 @@ function futureStatus_(){
   status.linkTest=PROPS.getProperty('FF_LINK_TEST');
   const probe=PROPS.getProperty('FF_PROBE');
   if(probe&&/^\d+$/.test(probe))try{status.test=api_('get','/'+probe+'?fields=status_code',token_('future')).status_code;}catch(_){status.test='expired';}
+  const plans=ffPlans_().weeks;
+  status.plans=Object.keys(plans).sort().slice(-2).map(k=>{
+    const p=plans[k];return {start:k,counts:p.counts,hope:p.hope,preview:p.preview,slots:p.items.map(x=>[x.date,x.title,x.source||''])};
+  });
   return status;
 }
 function futureTick_(){
@@ -65,6 +69,7 @@ function futureTick_(){
     if(q.date!==date)throw Error('date');
     const log=readJson_(FF_LOG);
     const save=()=>writeJson_(FF_LOG,log);
+    try{ffArrange_(cfg,q,log,hm);}catch(_){console.warn('Weekly plan unavailable');}
     const due=q.items.filter(x=>x.date===date&&x.time<=hm);
     if(cfg.enabled && log.length){
       try{futureInsights_(log,token_('future'),save);}catch(_){console.warn('Insights unavailable');}
@@ -91,7 +96,7 @@ function futureTick_(){
       if(rec&&rec.state==='published')continue;
       const hit=recent.find(m=>(rec&&rec.media===m.id)||futureMatch_(x,m));
       if(!rec){
-        rec={id:x.id,key,link:x.link,title:x.title,date,state:'waiting'};
+        rec={id:x.id,key,link:x.link,title:x.title,topic:x.topic||'',source:x.source||'',date,state:'waiting'};
         log.push(rec);save();
       }
       const set=state=>{rec.state=state;rec.at=futureClock_();save();};
@@ -104,7 +109,7 @@ function futureTick_(){
       if(cfg.enabled!==true)continue;
       if(!rec.container){
         stage='render';
-        const v=futureCall_(cfg,'/build/'+encodeURIComponent(x.id));
+        const v=x.card?futureCall_(cfg,'/editorial',{card:x.card}):futureCall_(cfg,'/build/'+encodeURIComponent(x.id));
         if(v.link!==x.link||!!x.artist!==!!v.video)throw Error('stale');
         const caption=x.artist?x.artist+' • '+x.title+'\n\n'+x.caption:x.caption;
         const data=x.artist?{media_type:'REELS',share_to_feed:'true',video_url:FF_URL+v.video,cover_url:FF_URL+v.cover,caption}:
@@ -128,7 +133,7 @@ function futureTick_(){
       const dup=futureRecent_(token).find(m=>futureMatch_(x,m));
       if(dup){rec.publishedAt=dup.timestamp;rec.media=dup.id;rec.url=dup.permalink;set('published');continue;}
       if(futureClock_().slice(0,10)!==date||futureConfig_().enabled!==true||
-        !futureCall_(cfg,'/day').items.some(y=>!y.blocked&&y.id===x.id&&y.link===x.link&&futureKey_(y)===key))return health('changed');
+        !ffConfirm_(cfg,x,key))return health('changed');
       // Durable fence BEFORE the only irreversible call. Never replay an ambiguous response.
       set('sending');stage='publish';
       rec.media=api_('post','/me/media_publish',token,{creation_id:rec.container}).id;
