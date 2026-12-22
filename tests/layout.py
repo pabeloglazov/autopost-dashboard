@@ -44,3 +44,19 @@ for row in (words[:4],[dict(w,review=True) for w in words]):
     except ValueError:pass
     else:raise AssertionError('unsafe cue')
 print('PASS chorus selection, album boundary, adjacent lines, low confidence')
+
+from motion import draw_rows,font
+from unittest.mock import Mock
+for title in (False,True):
+    f=font(38,title)
+    rows=['ФЬЮЧЕ и музыка','цель группы','христианских артистов']
+    d=Mock()
+    end=draw_rows(d,10,200,f,rows,'black',title)
+    calls=d.text.call_args_list
+    assert all(c.kwargs['anchor']=='ls' for c in calls)
+    y=[c.args[0][1] for c in calls]
+    assert y[2]-y[1]==y[1]-y[0]
+    boxes=[f.getbbox(s,anchor='ls') for s in rows]
+    assert y[0]+boxes[0][1]==200 and y[2]+boxes[2][3]==end
+    assert all(y[j]+boxes[j][3]+3<=y[j+1]+boxes[j+1][1] for j in range(2))
+print('PASS equal baseline intervals and glyph clearance')

@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 from xml.etree import ElementTree as ET
 import requests
 from PIL import Image, ImageDraw
-from motion import font,lines,title_step
+from motion import font,lines,draw_rows
 
 SOURCES={'VK Музыка':'https://vk.company/ru/press/releases/',
  'Яндекс Музыка':'https://yandex.ru/company/news','Spotify':'https://newsroom.spotify.com/feed/',
@@ -74,10 +74,8 @@ def jpeg(v):
     for text,size,n in [(title,90,2),(deck,48,3)]:
         f,a=lines(text,size,954,n,n==2)
         normal=round(f.size*(.97 if n==2 else 1.01))
-        gap=title_step(f,a,normal) if n==2 else normal
-        for j,line in enumerate(a):
-            d.text((60,y+j*gap),line,font=f,fill=fg,anchor='lt')
-        y+=len(a)*normal+26
+        bottom=draw_rows(d,60,y,f,a,fg,n==2)
+        y=max(y+len(a)*normal,bottom)+26
     if y>725:raise ValueError('overflow')
     art=Image.open(f'media/art{idx}.png').convert('RGBA')
     im.paste(art,(0,702),art)
