@@ -43,6 +43,7 @@ function futureStatus_(){
     status.today=list.map(x=>[x.title,x.time,x.blocked||'ready']);
   }catch(_){status.renderer='unavailable';}
   try{status.recent=futureRecent_(token_('future')).slice(0,4).map(m=>m.permalink);}catch(_){status.instagram='unavailable';}
+  status.linkTest=PROPS.getProperty('FF_LINK_TEST');
   const probe=PROPS.getProperty('FF_PROBE');
   if(probe&&/^\d+$/.test(probe))try{status.test=api_('get','/'+probe+'?fields=status_code',token_('future')).status_code;}catch(_){status.test='expired';}
   return status;
@@ -65,13 +66,14 @@ function futureTick_(){
     const log=readJson_(FF_LOG);
     const save=()=>writeJson_(FF_LOG,log);
     const due=q.items.filter(x=>x.date===date&&x.time<=hm);
-    if(!due.length)return health('idle');
+    if(!due.length && !(cfg.probe && !cfg.enabled))return health('idle');
     stage='instagram';
     const token=token_('future'),recent=futureRecent_(token);
     // One private, unposted container to verify Meta ingestion during commissioning.
     if(!cfg.enabled && cfg.probe===true && !PROPS.getProperty('FF_PROBE') && date==='2026-12-22'){
       const demo=q.items.find(x=>x.link==='https://band.link/valsNadezhdy');
-      if(demo && futureLive_(demo.link)){
+      if(demo){
+        PROPS.setProperty('FF_LINK_TEST',String(futureLive_(demo.link)));
         stage='probe';
         const v=futureCall_(cfg,'/build/'+demo.id);
         PROPS.setProperty('FF_PROBE','started');
