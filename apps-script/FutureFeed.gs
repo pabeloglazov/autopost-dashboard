@@ -70,7 +70,7 @@ function futureTick_(){
     const log=readJson_(FF_LOG);
     const save=()=>writeJson_(FF_LOG,log);
     try{ffArrange_(cfg,q,log,hm);}catch(_){console.warn('Weekly plan unavailable');}
-    const due=q.items.filter(x=>x.date===date&&x.time<=hm);
+    const due=q.items.filter(x=>x.date===date&&(x.time<=hm||x.carousel));
     if(cfg.enabled && log.length){
       try{futureInsights_(log,token_('future'),save);}catch(_){console.warn('Insights unavailable');}
     }
@@ -94,7 +94,7 @@ function futureTick_(){
       const key=futureKey_(x);
       let rec=log.find(r=>r.id===x.id||r.key===key||(x.link&&r.link===x.link));
       if(rec&&rec.state==='published')continue;
-      const hit=recent.find(m=>(rec&&rec.media===m.id)||futureMatch_(x,m));
+      const hit=recent.find(m=>(rec&&rec.media&&rec.media===m.id)||futureMatch_(x,m));
       if(!rec){
         rec={id:x.id,key,link:x.link,title:x.title,topic:x.topic||'',source:x.source||'',date,state:'waiting'};
         log.push(rec);save();
@@ -107,6 +107,11 @@ function futureTick_(){
       stage='BandLink';
       if(x.artist&&!futureLive_(x.link)){pending.push('presave '+x.title);continue;}
       if(cfg.enabled!==true)continue;
+      if(x.carousel){
+        if(rec.state==='scheduled'&&rec.revision===x.revision&&hm<x.time)continue;
+        stage='carousel';
+        if(!ffPrepare_(x,rec,token,save)){set('preparing');continue;}
+      }
       if(!rec.container){
         stage='render';
         const v=x.card?futureCall_(cfg,'/editorial',{card:x.card}):futureCall_(cfg,'/build/'+encodeURIComponent(x.id));
@@ -129,6 +134,12 @@ function futureTick_(){
       if(status==='ERROR'||status==='EXPIRED'){delete rec.container;set('failed');return health('container '+status);}
       if(status==='PUBLISHED'){set('accepted');continue;}
       if(status!=='FINISHED')return health('processing');
+      if(x.carousel){
+        if(hm<x.time){set('scheduled');continue;}
+        if(hm.slice(0,2)!==x.time.slice(0,2)||recent.some(m=>Date.now()-Date.parse(m.timestamp)<45*60000)){
+          set('conflict');continue;
+        }
+      }
       stage='recheck';
       const dup=futureRecent_(token).find(m=>futureMatch_(x,m));
       if(dup){rec.publishedAt=dup.timestamp;rec.media=dup.id;rec.url=dup.permalink;set('published');continue;}
@@ -170,8 +181,40 @@ function futureInsights_(log,token,save){
 }
 
 function futureCaption_(x){
-  if(!x.artist)return x.caption;
+  if(!x.artist){
+    const body=x.caption.split(FF_SIGNATURE).join('').trim();
+    return body+'\n\n'+FF_SIGNATURE;
+  }
   if(!Array.isArray(x.verse)||x.verse.length!==4||x.verse.some(s=>typeof s!=='string'||!s.trim()||/[\r\n]/.test(s)))throw Error('lyrics');
   const header=(x.artist+' - '+x.title).replace(/\s+/g,' ').trim().toUpperCase();
-  return ['НОВЫЙ РЕЛИЗ',header,x.verse.join('\n'),'ФЬЮЧЕ — это христианский музыкальный лейбл, цель которого помогать взращивать известность христианских артистов и качество их контента'].join('\n\n');
+  return ['НОВЫЙ РЕЛИЗ',header,x.verse.join('\n'),FF_SIGNATURE].join('\n\n');
+}
+
+const FF_SIGNATURE='ФЬЮЧЕ — это христианский музыкальный лейбл, цель которого помогать взращивать известность христианских артистов и качество их контента';
+function ffWake_(){futureTick_();}
+function ffPrepare_(x,rec,token,save){
+  if(rec.revision!==x.revision){
+    rec.children=[];delete rec.container;rec.revision=x.revision;save();
+  }
+  if(!rec.wake&&x.time>futureClock_().slice(11)){
+    const when=new Date(x.date+'T'+x.time+':00+03:00');
+    rec.wake=ScriptApp.newTrigger('ffWake_').timeBased().at(when).create().getUniqueId();save();
+  }
+  if(rec.container)return true;
+  for(let i=0;i<x.carousel.length;i++){
+    if(rec.children[i])continue;
+    const part=x.carousel[i];
+    const data=part.video?{media_type:'VIDEO',video_url:FF_URL+part.url}:{image_url:FF_URL+part.url};
+    const id=api_('post','/me/media',token,{...data,is_carousel_item:'true'}).id;
+    if(!id)throw Error('child');
+    rec.children[i]=id;save();
+  }
+  for(const id of rec.children){
+    const st=api_('get','/'+id+'?fields=status_code',token).status_code;
+    if(st==='ERROR'||st==='EXPIRED'){rec.children[rec.children.indexOf(id)]=null;save();return false;}
+    if(st!=='FINISHED')return false;
+  }
+  rec.container=api_('post','/me/media',token,{media_type:'CAROUSEL',children:rec.children.join(','),caption:futureCaption_(x)}).id;
+  if(!rec.container)throw Error('parent');
+  save();return true;
 }

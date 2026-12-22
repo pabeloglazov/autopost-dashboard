@@ -41,5 +41,20 @@ assert.equal(x.ffConfirm_({},planItem),true)
 console.log('PASS week boundary, editorial slot, release takes priority, late release blocks card')
 
 assert.equal(out[0].caption,'НОВЫЙ РЕЛИЗ\n\nGROUP - SONG\n\na\nb\nc\nd\n\nФЬЮЧЕ — это христианский музыкальный лейбл, цель которого помогать взращивать известность христианских артистов и качество их контента')
-assert.equal(out[2].caption,'hello')
+assert.equal(out[2].caption,'hello\n\nФЬЮЧЕ — это христианский музыкальный лейбл, цель которого помогать взращивать известность христианских артистов и качество их контента')
 assert.throws(()=>x.futureCaption_({...item,verse:['a','b','c']}))
+const series={...item,artist:'',link:'',caption:'Carousel\n\n'+out[2].caption.slice(7),time:'18:30',carousel:Array.from({length:7},(_,i)=>({video:i>0&&i<6,url:'/file'+i})),revision:'1'}
+let time='13:00',wakes=[],sent=0
+x.ScriptApp={newTrigger:()=>({timeBased:()=>({at:d=>({create:()=>({getUniqueId:()=>wakes.push(d.toISOString())})})})})}
+log=[];posts=[];out.length=0
+const mock=x.api_
+x.api_=(m,path,t,d)=>{if(path==='/me/media_publish')sent++;return mock(m,path,t,d)}
+x.futureCall_=()=>({date:series.date,items:[series]})
+x.futureClock_=()=>series.date+' '+time
+tick();tick();assert.equal(sent,0);assert.equal(log[0].state,'scheduled')
+assert.deepEqual(wakes,['2026-12-23T15:30:00.000Z'])
+assert.equal(out.length,8);assert.equal(out[7].caption,series.caption)
+assert.equal(out[7].media_type,'CAROUSEL');assert.equal(out.filter(p=>p.video_url).length,5)
+time='18:30';posts=[{caption:'other',timestamp:new Date().toISOString()}];tick();assert.equal(sent,0)
+posts=[];tick();tick();assert.equal(sent,1)
+console.log('PASS seven slides, single footer, Moscow timer, recent post guard and single publish')

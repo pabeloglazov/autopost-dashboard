@@ -74,6 +74,8 @@ function ffArrange_(cfg,q,log,hm){
 }
 function ffConfirm_(cfg,x,key){
   const q=futureCall_(cfg,'/day');
+  if(x.carousel)return q.date===x.date&&q.items.some(y=>y.id===x.id&&y.revision===x.revision&&y.time===x.time)
+    && !q.items.some(y=>y.id!==x.id&&y.time===x.time);
   if(x.card){
     const p=ffPlans_().weeks[ffWeek_(x.date)]?.items.find(y=>y.id===x.id);
     return q.date===x.date&&!q.items.length&&p&&p.caption===x.caption;

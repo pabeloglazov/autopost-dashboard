@@ -9,6 +9,7 @@ from flask import Flask, request, abort, send_file
 from google.cloud import storage
 from PIL import Image, ImageFont, ImageDraw, ImageOps, ImageEnhance
 from catalog import day
+from carousel import scheduled
 from chorus import cue
 app=Flask(__name__)
 KEY=os.environ['FEED_KEY']
@@ -50,7 +51,7 @@ def stamp(x):
 @app.post('/day')
 def queue():
     if not hmac.compare_digest(request.headers.get('X-Feed-Key',''),KEY):abort(403)
-    return {'date':today(),'items':[{k:v for k,v in x.items() if not k.startswith('_')} for x in day(today())]}
+    return {'date':today(),'items':[{k:v for k,v in x.items() if not k.startswith('_')} for x in day(today())]+scheduled(today(),sign)}
 @app.post('/build/<rid>')
 def build(rid):
     if not hmac.compare_digest(request.headers.get('X-Feed-Key',''),KEY):abort(403)
@@ -91,3 +92,9 @@ def edition():
 def card_image(expiry,payload):
     if expiry<time.time() or not hmac.compare_digest(request.args.get('sig',''),sign(request.path)):abort(403)
     return send_file(io.BytesIO(jpeg(json.loads(base64.urlsafe_b64decode(payload)))),mimetype='image/jpeg')
+
+@app.get('/series/<date>/<int:expiry>/<filename>')
+def series(date,expiry,filename):
+    if date!=today() or expiry<time.time() or not hmac.compare_digest(request.args.get('sig',''),sign(request.path)):abort(403)
+    from flask import send_from_directory
+    return send_from_directory('media/carousels/'+date,filename,conditional=True)
