@@ -130,7 +130,15 @@ main{flex:999 1 640px;min-width:0;display:flex;flex-direction:column;gap:18px}
 .sched span{color:var(--ink2)}
 .empty{font-size:14px;color:var(--mut);padding:6px 0}
 .alert{font-size:13px;color:var(--warnInk);line-height:1.45}
-input.inp{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:14px;min-height:48px;padding:0 14px;font:inherit;font-size:15px}
+input.inp,textarea.inp{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:14px;min-height:48px;padding:0 14px;font:inherit;font-size:15px}
+.ingrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:14px}
+.incard{background:var(--soft);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.incom{font-size:16px;line-height:1.4;font-weight:500;overflow-wrap:anywhere}
+.inpost{line-height:1.4}
+textarea.inarea{background:var(--card);padding:12px 14px;line-height:1.45;resize:vertical;width:100%;min-height:92px}
+.inrep{background:var(--card);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.incard .btn{min-height:44px;padding:0 16px;text-decoration:none}
+.btn:disabled{opacity:.45;cursor:default}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .cchip{display:inline-flex;align-items:center;gap:8px;background:var(--soft);border-radius:999px;padding:8px 14px;font-size:14px}
 .cchip button{border:0;width:32px;height:32px;border-radius:50%;background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0}
@@ -157,7 +165,8 @@ footer{font-size:12px;color:var(--mut)}
 const ENDPOINT = 'https://script.google.com/macros/s/AKfycbxb8j2Bj9GO_wBpSwGGP6z9xsxTX8thxRUcG_1RUZf6wU_Zp8TLBSEoxB5lL5laygPw/exec';
 const $ = s => document.querySelector(s);
 const store = { get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}, del(k){try{localStorage.removeItem(k)}catch(e){}} };
-const S = { screen: store.get('screen') || 'ig', days: Number(store.get('days2') || 30), thAcc: store.get('thAcc') || 'pavel', igAcc: store.get('igAcc') || 'imm', jrScope: 'pavel', jrArea: 'all', postTab: 'top', reelTab: 'top', more: 6, compGroup: '', compMore: 12, bPlat: '', bScope: 'pavel', bMore: 9, group: 'imm' };
+const S = { screen: store.get('screen') || 'ig', days: Number(store.get('days2') || 30), thAcc: store.get('thAcc') || 'pavel', igAcc: store.get('igAcc') || 'imm', jrScope: 'pavel', jrArea: 'all', postTab: 'top', reelTab: 'top', more: 6, compGroup: '', compMore: 12, bPlat: '', bScope: 'pavel', bMore: 9, group: 'imm', inAcc: store.get('inAcc') || 'main', inMore: 12, edits: {}, busy: {}, inMsg: '' };
+let INBOX=null;
 let DATA = null, EXTRA = null;
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const num = n => Math.round(n||0).toLocaleString('ru-RU');
@@ -189,6 +198,7 @@ const ICON = {
   x:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   sun:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   moon:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>',
+  in:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>',
   ov:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg>',
   th:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 6.5h14M5 12h14M5 17.5h9"/></svg>',
   ig:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M3.5 8.5h17M8 3.5l2.5 5M13.5 3.5l2.5 5"/><path d="M10.5 12v5l4-2.5z"/></svg>',
@@ -202,9 +212,9 @@ async function post(body){ const r = await fetch(ENDPOINT,{method:'POST',headers
 async function load(){
   if(!store.get('readKey')){ showLogin(); return; }
   try{
-    const [a,x] = await Promise.all([post({action:'analytics',days:30}), post({action:'dash_extra',days:30}).catch(()=>null)]);
+    const [a,x,ib] = await Promise.all([post({action:'analytics',days:30}), post({action:'dash_extra',days:30}).catch(()=>null), post({action:'dash_inbox'}).catch(()=>null)]);
     if(!a.ok){ store.del('readKey'); $('#err').textContent='Неверный ключ'; showLogin(); return; }
-    DATA = a; EXTRA = (x && x.ok) ? x : null;
+    DATA = a; EXTRA = (x && x.ok) ? x : null; if(ib&&ib.ok) INBOX=ib;
     try{ store.set('cache2', JSON.stringify({a:DATA,x:EXTRA})); }catch(e){ store.del('cache2'); }
     showApp(); render();
   }catch(e){ if(DATA){ render('Нет связи со скриптом, показаны последние сохранённые данные'); } else { $('#boot').innerHTML='<span class="alert">Ошибка загрузки: '+esc(e.message)+'. Обновите страницу.</span>'; } }
@@ -250,6 +260,7 @@ function scrOverview(){
   const ovl = les.filter(l=>l.area==='reels').slice(0,1).concat(les.filter(l=>l.area==='threads').slice(0,2));
   return `
   <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px">
+    ${INBOX?tile('','Ответы',num(inCount('main')+inCount('future')+inCount('host')),'комментарии и клиенты ждут вас','in'):''}
     ${tile('acc','Threads · личный',num(tv),plural(Tp.length,'пост','поста','постов')+' · в среднем '+num(tv/Math.max(1,Tp.length)),'th:pavel')}
     ${tile('','Threads · ведущий',num(hv),plural(Th.length,'пост','поста','постов')+' · в среднем '+num(hv/Math.max(1,Th.length)),'th:host')}
     ${tile('','Threads · ФЬЮЧЕ',num(fv),plural(Tf.length,'пост','поста','постов')+' · в среднем '+num(fv/Math.max(1,Tf.length)),'th:future')}
@@ -267,7 +278,7 @@ function scrOverview(){
   </div>
   <section class="card"><div class="hd"><h2>Свежие выводы системы</h2><button class="btn ghost" data-act="go" data-v="jr">Весь журнал</button></div><div class="lessons">${ovl.map(l=>lessonHtml(l)).join('')||'<div class="empty">Журнал пуст.</div>'}</div></section>`;
 }
-const SCHED = [['0:23','Лента Reels в Chrome: бенчмарки, новые конкуренты','#9A8660'],['1:07','Лента Threads в Chrome: личный и ФЬЮЧЕ','#9A8660'],['1:27','Лента Threads в Chrome: ведущий','#9A8660'],['1:47','Разбор Reels, конкурентов и подписчиков','#9A8660'],['2:00','Ночная смена: 6 роликов без новостей, в оба аккаунта','var(--ink)'],['4:30','Ночная смена: 1 ролик про ДТП, в оба аккаунта','var(--ink)'],['5:37','Сторис иммиграции (injury) и посты Threads','var(--ink)'],['5:53','Сторис PI (injury) и посты Threads','var(--ink2)'],['6:00','Чистка Threads: личный и ведущий','var(--mut)'],['7:08','Threads ведущего: выводы и посты дня','var(--ink)'],['10:17','Лента и посты личного Threads','var(--warn)'],['21:00','Чистка Threads ФЬЮЧЕ','var(--mut)'],['22:13','Сторис ФЬЮЧЕ','var(--purple)'],['23:07','Threads ФЬЮЧЕ','var(--purple)'],['Пн 2:37','Недельный разбор: личный и ФЬЮЧЕ','var(--ink2)']];
+const SCHED = [['0:23','Лента Reels в Chrome: бенчмарки, новые конкуренты','#9A8660'],['1:07','Лента Threads в Chrome: личный и ФЬЮЧЕ','#9A8660'],['1:27','Лента Threads в Chrome: ведущий','#9A8660'],['1:47','Разбор Reels, конкурентов и подписчиков','#9A8660'],['2:00','Ночная смена: 6 роликов без новостей, в оба аккаунта','var(--ink)'],['4:30','Ночная смена: 1 ролик про ДТП, в оба аккаунта','var(--ink)'],['5:37','Сторис иммиграции (injury) и посты Threads','var(--ink)'],['5:53','Сторис PI (injury) и посты Threads','var(--ink2)'],['6:00','Чистка Threads: личный и ведущий','var(--mut)'],['6:19','Черновики ответов: ещё в 12:19, 16:19 и 20:19','var(--good)'],['7:08','Threads ведущего: выводы и посты дня','var(--ink)'],['8:43','Поиск клиентов в Chrome: ещё в 13:43 и 16:43','#9A8660'],['10:17','Лента и посты личного Threads','var(--warn)'],['10:47','Опросы, фото и повтор удачного: ещё в 7:47 и 23:47','var(--ink2)'],['21:00','Чистка Threads ФЬЮЧЕ','var(--mut)'],['22:13','Сторис ФЬЮЧЕ','var(--purple)'],['23:07','Threads ФЬЮЧЕ','var(--purple)'],['Пн 2:37','Недельный разбор: личный и ФЬЮЧЕ','var(--ink2)']];
 
 function scrThreads(){
   const sc=S.thAcc, d=S.days, T=threads(sc,d), M=T.filter(r=>r.metrics_at), v=sum(T,views), rep=sum(T,r=>(r.metrics||{}).replies);
@@ -492,23 +503,70 @@ function scrJournal(){
   <section class="card"><div class="hd"><h2>Стоп-лист тем</h2><span class="sub">${plural(stop.length,'тема','темы','тем')}</span></div>${stop.length?`<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px">${stop.map(s=>`<div style="border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px"><span class="chip" style="background:var(--warnSoft);color:var(--warnInk)">до ${esc(dte(s.until)||s.until||'—')}</span><span style="font-size:14px;font-weight:500">${esc(s.topic)}</span><span class="sub" style="font-size:12px">${esc(s.reason||'')}</span></div>`).join('')}</div>`:'<div class="empty">Стоп-лист пуст.</div>'}</section>`;
 }
 
+/* ---------- ответы и клиенты ---------- */
+const INACC={main:'@pabeloglazov',future:'ФЬЮЧЕ',host:'Ведущий'};
+const inCount=a=>{ const x=INBOX&&INBOX.accounts[a]; return (x?x.drafts.length:0)+(INBOX?INBOX.leads.filter(l=>l.account===a).length:0); };
+function keyCard(){ return `<section class="card" style="background:var(--warnSoft)"><h2>Включите кнопки</h2><span class="sub">Введите ключ одобрения один раз на каждом устройстве. Без него черновики видно, но отправить нельзя.</span>
+  <div class="ctr"><label class="sr" for="apKey">Ключ одобрения</label><input id="apKey" class="inp" type="password" placeholder="Ключ одобрения" autocomplete="off" style="flex:1 1 220px"><button class="btn" data-act="apSave">Включить</button></div><span class="alert" id="apMsg" role="status"></span></section>`; }
+function scrInbox(){
+  if(!INBOX) return '<section class="card"><div class="empty">Загружаю комментарии…</div></section>';
+  const a=S.inAcc, X=INBOX.accounts[a]||{drafts:[]}, on=!!store.get('apprKey'), L=INBOX.leads.filter(l=>l.account===a);
+  const D=X.drafts, shown=D.slice(0,S.inMore);
+  const card=x=>{ const t=S.edits[x.id]!=null?S.edits[x.id]:(x.draft||''), b=S.busy[x.id];
+    return `<article class="incard"><div class="tags">${x.prio===1?'<span class="tag" style="background:var(--acc);color:var(--accInk)">важный</span>':''}${x.status==='error'?'<span class="tag" style="background:var(--warnSoft);color:var(--warnInk)">не отправился</span>':''}<span class="tag">@${esc(x.username)}</span><span class="tag">${esc(fmtTime(x.at))}</span></div>
+      <span class="sub inpost">К посту: ${esc((x.post_text||'').slice(0,110))}</span>
+      <p class="incom">${esc(x.text)}</p>
+      <label class="sr" for="t${esc(x.id)}">Ваш ответ для @${esc(x.username)}</label><textarea id="t${esc(x.id)}" class="inp inarea" data-edit="${esc(x.id)}" maxlength="490" rows="3" ${b?'disabled':''}>${esc(t)}</textarea>
+      ${x.note?`<span class="sub">${esc(x.note)}</span>`:''}${x.error?`<span class="alert">${esc(x.error)}. Проверьте в Threads, не появился ли ответ, и только потом отправляйте снова.</span>`:''}
+      <div class="ctr"><button class="btn" data-act="inSend" data-v="${esc(x.id)}" ${b||!on?'disabled':''}>${b||'Отправить'}</button><button class="btn ghost" data-act="inSkip" data-v="${esc(x.id)}" ${b||!on?'disabled':''}>Пропустить</button>${x.permalink?`<a class="btn ghost" href="${esc(x.permalink)}" target="_blank" rel="noopener">Открыть</a>`:''}</div></article>`; };
+  const lead=l=>`<article class="incard"><div class="tags">${l.hot?'<span class="tag" style="background:var(--acc);color:var(--accInk)">горячий</span>':''}<span class="tag">@${esc(l.author)}</span>${l.place?`<span class="tag">${esc(l.place)}</span>`:''}${l.posted?`<span class="tag">${esc(l.posted)}</span>`:''}</div>
+      <p class="incom">${esc(l.text)}</p>${l.why?`<span class="sub">${esc(l.why)}</span>`:''}<div class="inrep">${esc(l.reply)}</div>
+      <div class="ctr"><button class="btn" data-act="leadOpen" data-v="${esc(l.id)}">Скопировать и открыть</button><button class="btn ghost" data-act="leadDone" data-v="${esc(l.id)}" ${on?'':'disabled'}>Написал</button><button class="btn ghost" data-act="leadSkip" data-v="${esc(l.id)}" ${on?'':'disabled'}>Не подходит</button></div></article>`;
+  return `${on?'':keyCard()}
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px">
+    <div class="tile acc"><span class="l">Ждут вашего решения</span><span class="v">${num(D.length)}</span><span class="n">черновики готовы</span></div>
+    <div class="tile"><span class="l">Без черновика</span><span class="v">${num(X.new_count||0)}</span><span class="n">система разберёт в следующий раз</span></div>
+    <div class="tile"><span class="l">Отправлено за сутки</span><span class="v">${num(X.sent_day||0)}</span><span class="n">${X.sending?'ещё отправляется: '+num(X.sending):'не больше 60 в сутки'}</span></div>
+    <div class="tile"><span class="l">${a==='host'?'Ищут ведущего':a==='future'?'Артисты':'Вопросы людей'}</span><span class="v">${num(L.length)}</span><span class="n">новые посты с готовым ответом</span></div>
+  </div>
+  <span class="alert" role="status" aria-live="polite">${esc(S.inMsg)}</span>
+  ${L.length?`<section class="card"><div class="hd"><h2>${a==='host'?'Ищут ведущего':a==='future'?'Артистам нужен релиз':'Здесь ждут вашего ответа'}</h2><span class="sub">отвечаете сами: кнопка копирует текст и открывает пост</span></div><div class="ingrid">${L.map(lead).join('')}</div></section>`:''}
+  <section class="card"><div class="hd"><h2>Комментарии под вашими постами</h2><span class="sub">текст можно править прямо в поле</span></div>
+    ${shown.length?`<div class="ingrid">${shown.map(card).join('')}</div>`:'<div class="empty">Черновиков нет. Система проверяет комментарии четыре раза в день.</div>'}
+    ${D.length>shown.length?`<div class="more"><button class="btn ghost" data-act="inMore">Показать ещё</button><span class="sub">осталось ${num(D.length-shown.length)}</span></div>`:''}</section>`;
+}
+async function apPost(body){ const r=await fetch(ENDPOINT,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({...body,approve_key:store.get('apprKey')})}); const j=await r.json(); if(!j.ok){ if(j.error==='forbidden') store.del('apprKey'); throw new Error(j.error==='forbidden'?'ключ одобрения не подошёл, введите его снова':(j.error||'ошибка')); } return j; }
+async function inDecide(id,act){
+  const acc=S.inAcc, X=INBOX.accounts[acc], x=X.drafts.find(d=>d.id===id); if(!x||S.busy[id]) return;
+  const text=(S.edits[id]!=null?S.edits[id]:x.draft||'').trim(); if(act==='send'&&!text){ S.inMsg='Напишите текст ответа.'; render(); return; }
+  S.busy[id]=act==='send'?'Отправляю…':'Убираю…'; S.inMsg=''; render();
+  try{ const r=await apPost({action:'inbox_decide',account:acc,items:[{id,act,text}]});
+    X.drafts=X.drafts.filter(d=>d.id!==id); delete S.edits[id];
+    if(act==='send'){ if(r.sent){ X.sent_day=(X.sent_day||0)+1; S.inMsg='Ответ для @'+x.username+' отправлен.'; } else if(r.approved){ X.sending=(X.sending||0)+1; S.inMsg='Ответ одобрен. Сразу он не ушёл: обновите панель, чтобы увидеть, отправился ли он.'; } else S.inMsg='Этот комментарий уже обработан.'; }
+  }catch(e){ S.inMsg='Не получилось: '+e.message+'.'; }
+  delete S.busy[id]; render();
+}
+async function leadSet(id,status){ try{ await apPost({action:'lead_set',id,status}); INBOX.leads=INBOX.leads.filter(l=>l.id!==id); S.inMsg=''; }catch(e){ S.inMsg='Не получилось: '+e.message+'.'; } render(); }
+document.addEventListener('input',e=>{ const id=e.target.dataset&&e.target.dataset.edit; if(id) S.edits[id]=e.target.value; });
+
 /* ---------- shell ---------- */
-const NAV=[['ov','Обзор'],['th','Threads'],['ig','Instagram'],['comp','Конкуренты'],['jr','Журнал выводов']];
+const NAV=[['ov','Обзор'],['in','Ответы'],['th','Threads'],['ig','Instagram'],['comp','Конкуренты'],['jr','Журнал выводов']];
 function render(status){
   if(!DATA) return;
   const sc=S.screen, d=S.days;
   let accSeg='';
   if(sc==='th') accSeg=segBtns([['pavel','Личный'],['host','Ведущий'],['future','ФЬЮЧЕ']],S.thAcc,'thAcc');
+  if(sc==='in') accSeg=segBtns(Object.entries(INACC).map(([k,t])=>[k,t+(inCount(k)?' · '+inCount(k):'')]),S.inAcc,'inAcc');
   if(sc==='ig') accSeg=segBtns([['imm','@pabeloglazov'],['pi','injury'],['future','ФЬЮЧЕ']],S.igAcc,'igAcc');
   if(sc==='jr') accSeg=segBtns([['pavel','Личный'],['host','Ведущий'],['future','ФЬЮЧЕ']],S.jrScope,'jrScope');
-  const perSeg = (sc==='comp'||sc==='jr') ? '' : segBtns([[7,'7 дн'],[14,'14 дн'],[30,'30 дн']],d,'days','per');
+  const perSeg = (sc==='comp'||sc==='jr'||sc==='in') ? '' : segBtns([[7,'7 дн'],[14,'14 дн'],[30,'30 дн']],d,'days','per');
   const rl=EXTRA&&EXTRA.reels_last;
-  const sub = status || ({ov:'Все площадки · '+d+' дней',th:SCN[S.thAcc]+' · '+d+' дней',ig:ACC[S.igAcc]+' · '+d+' дней'+(rl&&rl.at?' · ролики собраны '+fmtTime(rl.at):''),comp:'Чужие ролики и посты, которые выстрелили, и что из них взять себе',jr:'Правила, по которым система пишет посты и сценарии. Обновляются сами по статистике'})[sc];
+  const sub = status || ({ov:'Все площадки · '+d+' дней',th:SCN[S.thAcc]+' · '+d+' дней',ig:ACC[S.igAcc]+' · '+d+' дней'+(rl&&rl.at?' · ролики собраны '+fmtTime(rl.at):''),comp:'Чужие ролики и посты, которые выстрелили, и что из них взять себе',in:'Комментарии с черновиками ответов. Без вашей кнопки ничего не уходит',jr:'Правила, по которым система пишет посты и сценарии. Обновляются сами по статистике'})[sc];
   const h = new Date().toLocaleString('ru-RU',{timeZone:'America/Los_Angeles',hour:'numeric',hour12:false});
   const greet = h<5?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер';
-  const title = ({ov:greet+', Павел',th:'Threads',ig:'Instagram',comp:'Конкуренты',jr:'Журнал выводов'})[sc];
+  const title = ({ov:greet+', Павел',th:'Threads',in:'Ответы',ig:'Instagram',comp:'Конкуренты',jr:'Журнал выводов'})[sc];
   const dark=document.documentElement.dataset.theme==='dark';
-  const body = sc==='ov'?scrOverview():sc==='th'?scrThreads():sc==='ig'?scrInstagram():sc==='comp'?scrComp():scrJournal();
+  const body = sc==='ov'?scrOverview():sc==='th'?scrThreads():sc==='ig'?scrInstagram():sc==='comp'?scrComp():sc==='in'?scrInbox():scrJournal();
   $('#app').innerHTML = `<div class="shell">
     <header class="top"><button class="pill" data-act="go" data-v="ov"><span class="logo">A</span><b style="font-size:16px">Автопостинг</b></button>
       <nav class="tabs" aria-label="Разделы">${NAV.map(([k,t])=>`<button data-act="go" data-v="${k}" class="${k===sc?'on':''}" ${k===sc?'aria-current="page"':''}>${t}</button>`).join('')}</nav>
@@ -527,9 +585,16 @@ function render(status){
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if(!b) return;
   const a=b.dataset.act, v=b.dataset.v;
-  if(a==='go'){ const [s,acc]=v.split(':'); S.screen=s; if(s==='th'&&acc) S.thAcc=acc; if(s==='ig'&&acc) S.igAcc=acc; store.set('screen',s); S.more=6; render(); window.scrollTo({top:0}); return; }
+  if(a==='go'){ const [s,acc]=v.split(':'); S.screen=s; if(s==='th'&&acc) S.thAcc=acc; if(s==='ig'&&acc) S.igAcc=acc; if(s==='in'&&acc) S.inAcc=acc; store.set('screen',s); S.more=6; render(); window.scrollTo({top:0}); return; }
   if(a==='days'){ S.days=Number(v); store.set('days2',v); S.more=6; }
   else if(a==='thAcc'){ S.thAcc=v; store.set('thAcc',v); }
+  else if(a==='inAcc'){ S.inAcc=v; store.set('inAcc',v); S.inMore=12; S.inMsg=''; }
+  else if(a==='inMore') S.inMore+=12;
+  else if(a==='inSend'){ inDecide(v,'send'); return; }
+  else if(a==='inSkip'){ inDecide(v,'skip'); return; }
+  else if(a==='leadDone'||a==='leadSkip'){ leadSet(v,a==='leadDone'?'done':'skipped'); return; }
+  else if(a==='leadOpen'){ const l=INBOX.leads.find(x=>x.id===v); if(!l||!/^https:\/\/(www\.)?threads\.(com|net)\//.test(l.id)) return; window.open(l.id,'_blank','noopener'); try{ await navigator.clipboard.writeText(l.reply); S.inMsg='Ответ скопирован, вставьте его под постом.'; }catch(err){ S.inMsg='Скопируйте ответ вручную.'; } }
+  else if(a==='apSave'){ const k=($('#apKey').value||'').trim(); if(!k) return; store.set('apprKey',k); $('#apMsg').textContent='Проверяю…'; try{ await apPost({action:'approve_check'}); S.inMsg='Кнопки включены.'; }catch(err){ store.del('apprKey'); $('#apMsg').textContent='Ключ не подошёл.'; return; } }
   else if(a==='igAcc'){ S.igAcc=v; store.set('igAcc',v); S.more=6; }
   else if(a==='jrScope'){ S.jrScope=v; S.jrArea='all'; }
   else if(a==='jrArea') S.jrArea=v;
