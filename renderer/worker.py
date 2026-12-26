@@ -34,12 +34,13 @@ def clip(x,bg):
         if len(samples)<duration*2000-100 or max(samples)<50:raise ValueError('invalid audio')
         encode(tmp,bg,samples,start,duration)
         with open(tmp+'/clip.mp4','rb') as f:return f.read()
-def render(date,rid,version):
-    with render_lock:return cached_render(date,rid,version)
+def render(date,rid,version,look=-1):
+    with render_lock:return cached_render(date,rid,version,look)
 @lru_cache(maxsize=4)
-def cached_render(date,rid,version):
+def cached_render(date,rid,version,look):
     x=next(i for i in day(date) if i['id']==rid and stamp(i)==version and not i.get('blocked'))
     if not x['artist']:return jpeg(CURRENT[x['file']]),None
+    if look>=0:x['look']=look
     bg=poster(x)
     b=io.BytesIO()
     bg(60,.55).save(b,'JPEG',quality=95,subsampling=0)
@@ -59,15 +60,18 @@ def build(rid):
     x=next((i for i in day(date) if i['id']==rid and not i.get('blocked')),None)
     if not x:abort(404)
     version=stamp(x)
-    _,video=render(date,rid,version)
+    look=(request.get_json(silent=True) or {}).get('look',-1)
+    _,video=render(date,rid,version,look)
     def url(ext):
         path=f'/media/{date}/{rid}/{version}/{int(time.time())+5400}/card.{ext}'
+        if look>=0:path=path.replace('/media/',f'/styled/{look}/')
         return path+'?sig='+sign(path)
     return {'cover':url('jpg'),'video':url('mp4') if video else None,'link':x['link']}
 @app.get('/media/<date>/<rid>/<version>/<int:expiry>/card.<ext>')
-def media(date,rid,version,expiry,ext):
+@app.get('/styled/<int:look>/<date>/<rid>/<version>/<int:expiry>/card.<ext>')
+def media(date,rid,version,expiry,ext,look=-1):
     if ext not in ('mp4','jpg') or expiry<time.time() or not hmac.compare_digest(request.args.get('sig',''),sign(request.path)):abort(403)
-    image,video=render(date,rid,version)
+    image,video=render(date,rid,version,look)
     data=image if ext=='jpg' else video
     if not data:abort(404)
     return send_file(io.BytesIO(data),mimetype='image/jpeg' if ext=='jpg' else 'video/mp4',conditional=True)
@@ -98,3 +102,49 @@ def series(date,expiry,filename):
     if date!=today() or expiry<time.time() or not hmac.compare_digest(request.args.get('sig',''),sign(request.path)):abort(403)
     from flask import send_from_directory
     return send_from_directory('media/carousels/'+date,filename,conditional=True)
+
+from catalog import calendar
+from issues import plan as make_plan
+from frames import slide, ART, COLORS
+@app.post('/schedule')
+def schedule():
+    if not hmac.compare_digest(request.headers.get('X-Feed-Key',''),KEY):abort(403)
+    data=request.get_json()
+    start=date.fromisoformat(data['start'])
+    res=make_plan(start,data,date.fromisoformat(today()))
+    res['releases']=calendar(data['start'])
+    res['version']=11
+    return res
+
+@app.post('/batch')
+def batch():
+    if not hmac.compare_digest(request.headers.get('X-Feed-Key',''),KEY):abort(403)
+    data=request.get_json()
+    art,color=data['design']
+    if art not in ART or color not in COLORS:abort(400)
+    _,tag,h,b=data['card']
+    body=['']+data['steps']+['']
+    if not 5<=len(body)<=10:abort(400)
+    children=[]
+    expiry=int(time.time())+10800
+    for i,text in enumerate(body):
+        v=[art,color,tag,h,b,len(body),text]
+        slide(v,i)
+        payload=base64.urlsafe_b64encode(json.dumps(v,ensure_ascii=False).encode()).decode()
+        path=f'/page/{expiry}/{i}/{payload}.jpg'
+        children.append({'url':path+'?sig='+sign(path)})
+    return {'children':children}
+
+@app.get('/page/<int:expiry>/<int:i>/<payload>.jpg')
+def page(expiry,i,payload):
+    if expiry<time.time() or not hmac.compare_digest(request.args.get('sig',''),sign(request.path)):abort(403)
+    return send_file(io.BytesIO(slide(json.loads(base64.urlsafe_b64decode(payload)),i)),mimetype='image/jpeg')
+
+@app.post('/readiness')
+def readiness():
+    if not hmac.compare_digest(request.headers.get('X-Feed-Key',''),KEY):abort(403)
+    ds=date.fromisoformat(request.get_json()['date'])
+    if not 0<=(ds-date.fromisoformat(today())).days<=14:abort(400)
+    return {'items':[{'title':x['title'],'block':x.get('blocked'),'lines':len(x.get('verse',[])),
+                      'cover':bool(x.get('_cover')),'audio':bool(x.get('_audio'))}
+                     for x in day(str(ds)) if x.get('artist')]}

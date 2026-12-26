@@ -1,1 +1,4 @@
 renderer/media/
+
+__pycache__/
+*.pyc

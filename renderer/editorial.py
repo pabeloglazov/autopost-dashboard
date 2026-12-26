@@ -10,12 +10,22 @@ from motion import font,lines,draw_rows
 SOURCES={'VK Музыка':'https://vk.company/ru/press/releases/',
  'Яндекс Музыка':'https://yandex.ru/company/news','Spotify':'https://newsroom.spotify.com/feed/',
  'Apple Music':'https://www.apple.com/newsroom/rss-feed.rss','YouTube':'https://blog.youtube/'}
+PRESS={'CCM':'https://www.ccmmagazine.com/feed/','Music Business Worldwide':'https://www.musicbusinessworldwide.com/feed/','UN News':'https://news.un.org/feed/subscribe/ru/news/all/rss.xml'}
+SOURCES.update(PRESS)
 def headlines(k):
     base=SOURCES[k]
     r=requests.get(base,timeout=7);r.raise_for_status()
     if urlsplit(r.url).hostname!=urlsplit(base).hostname:raise ValueError('host')
     s=r.content.decode('utf8')
-    if k=='VK Музыка':
+    if k in PRESS:
+        from email.utils import parsedate_to_datetime
+        for v in ET.fromstring(s).findall('.//item'):
+            t=v.findtext('title') or ''
+            url=v.findtext('link') or ''
+            if urlsplit(url).hostname!=urlsplit(base).hostname or not url.startswith('https://'):continue
+            if k=='UN News' and not re.search('музык|культур|фестивал|искусств',t,re.I):continue
+            yield parsedate_to_datetime(v.findtext('pubDate')).date(),t,url
+    elif k=='VK Музыка':
         for url,d,m,y,t in re.findall(r'<a href="(/press/releases/\d+/)"[^>]*>(?:(?!</a>).)*?Subtitle__[^"]+">(\d+) (\w+) (\d+)</div>\s*<div class="Publications_publicationTitle__[^"]+">([^<]+)',s,re.S):
             if 'VK Музык' in t:yield date(int(y),'января февраля марта апреля мая июня июля августа сентября октября ноября декабря'.split().index(m)+1,int(d)),t,'https://vk.company/ru'+url
     elif k=='Яндекс Музыка':

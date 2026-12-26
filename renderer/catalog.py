@@ -61,3 +61,18 @@ def day(date):
                 else:item['blocked']='source'
             out.append(item)
         return sorted(out,key=lambda x:x['time'])
+
+def calendar(start):
+    from datetime import date,timedelta
+    end=str(date.fromisoformat(start)+timedelta(days=6))
+    u=urlsplit(os.environ['DATABASE_URL'])
+    with psycopg.connect(host=os.getenv('PGHOST',u.hostname),port=u.port or 5432,
+            user=unquote(u.username),password=unquote(u.password),dbname=u.path[1:],
+            options='-c default_transaction_read_only=on -c statement_timeout=15000') as db:
+        rows=db.execute(SQL.replace('n=10)=%s','n=10) between %s and %s'),(start,end)).fetchall()
+        result=[]
+        for sheet,c in rows:
+            album=sheet!='Сингл'
+            result.append(dict(date=c['10'],id=c.get('45' if album else '52'),artist=c.get('4'),title=c.get('6'),
+                               linkReady=bool(c.get('35' if album else '32')),hook=bool(selection(c.get('16') or '',album))))
+        return sorted(result,key=lambda x:x['date'])

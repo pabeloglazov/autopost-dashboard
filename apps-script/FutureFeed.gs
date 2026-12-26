@@ -35,7 +35,7 @@ function futureLive_(url){
 }
 function futureStatus_(){
   const cfg=futureConfig_(), clock=futureClock_();
-  const status={ok:true,enabled:cfg.enabled,clock,last:PROPS.getProperty('FUTURE_FEED_HEALTH'),
+  const status={version:11,ok:true,enabled:cfg.enabled,clock,last:PROPS.getProperty('FUTURE_FEED_HEALTH'),
     timer:ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()==='threadsTick'),
     log:readJson_(FF_LOG).slice(-15)};
   try{
@@ -48,7 +48,7 @@ function futureStatus_(){
   if(probe&&/^\d+$/.test(probe))try{status.test=api_('get','/'+probe+'?fields=status_code',token_('future')).status_code;}catch(_){status.test='expired';}
   const plans=ffPlans_().weeks;
   status.plans=Object.keys(plans).sort().slice(-2).map(k=>{
-    const p=plans[k];return {start:k,counts:p.counts,hope:p.hope,preview:p.preview,slots:p.items.map(x=>[x.date,x.title,x.source||''])};
+    const p=plans[k];return {start:k,at:p.at,releases:p.releases,report:p.report,calendar:p.calendar,signals:p.signals,counts:p.counts,hope:p.hope,preview:p.preview,slots:p.items.map(x=>[x.date,x.title,x.source||'',x.time,(x.steps||[]).length+2])};
   });
   return status;
 }
@@ -70,7 +70,8 @@ function futureTick_(){
     const log=readJson_(FF_LOG);
     const save=()=>writeJson_(FF_LOG,log);
     try{ffArrange_(cfg,q,log,hm);}catch(_){console.warn('Weekly plan unavailable');}
-    const due=q.items.filter(x=>x.date===date&&(x.time<=hm||x.carousel));
+    const due=q.items.filter(x=>x.date===date&&(x.time<=hm||x.carousel)&&
+      (date<FF_START||x.artist||x.card||x.carousel));
     if(cfg.enabled && log.length){
       try{futureInsights_(log,token_('future'),save);}catch(_){console.warn('Insights unavailable');}
     }
@@ -107,6 +108,28 @@ function futureTick_(){
       stage='BandLink';
       if(x.artist&&!futureLive_(x.link)){pending.push('presave '+x.title);continue;}
       if(cfg.enabled!==true)continue;
+      if(date>=FF_START){
+        if(!ffAllowance_(date,recent,log,q.releases,x.artist)){pending.push('weekly limit '+x.title);continue;}
+        if(recent.some(m=>Date.now()-Date.parse(m.timestamp)<45*60000)){pending.push('spacing');continue;}
+        if(x.card||x.artist){
+          if(x.artist&&x.date>'2027-01-03'&&!rec.design){
+            try{x.preferred=futureCall_(cfg,'/palette',{id:x.id}).preferred;}catch(_){console.warn('Palette fallback');}
+          }
+          const design=rec.design&&rec.format&&!log.slice(-14).some(r=>r!==rec&&r.state==='published'&&r.design&&
+            (r.design[0]===rec.design[0]||r.design[1]===rec.design[1]))?rec.design:ffDesign_(x,log);
+          if(JSON.stringify(rec.design)!==JSON.stringify(design)){
+            delete rec.container;delete rec.children;delete rec.revision;
+          }
+          rec.design=design;rec.format=x.artist?'reel':'carousel';save();
+        }
+        if(x.card){
+          stage='pages';
+          x.revision=JSON.stringify([x.caption,x.steps,rec.design]);
+          x.carousel=rec.container&&rec.revision===x.revision?[]:
+            futureCall_(cfg,'/batch',{design:rec.design,card:x.card,steps:x.steps}).children;
+          if(!rec.container&&(!Array.isArray(x.carousel)||x.carousel.length<5||x.carousel.length>10))throw Error('slides');
+        }
+      }
       if(x.carousel){
         if(rec.state==='scheduled'&&rec.revision===x.revision&&hm<x.time)continue;
         stage='carousel';
@@ -114,7 +137,8 @@ function futureTick_(){
       }
       if(!rec.container){
         stage='render';
-        const v=x.card?futureCall_(cfg,'/editorial',{card:x.card}):futureCall_(cfg,'/build/'+encodeURIComponent(x.id));
+        if(x.card)throw Error('missing carousel');
+        const v=futureCall_(cfg,'/build/'+encodeURIComponent(x.id),rec.design?{look:rec.design[0]-100}:null);
         if(v.link!==x.link||!!x.artist!==!!v.video)throw Error('stale');
         const caption=futureCaption_(x);
         const data=x.artist?{media_type:'REELS',share_to_feed:'true',video_url:FF_URL+v.video,cover_url:FF_URL+v.cover,caption}:
@@ -136,13 +160,16 @@ function futureTick_(){
       if(status!=='FINISHED')return health('processing');
       if(x.carousel){
         if(hm<x.time){set('scheduled');continue;}
-        if(hm.slice(0,2)!==x.time.slice(0,2)||recent.some(m=>Date.now()-Date.parse(m.timestamp)<45*60000)){
+        if((!x.card&&hm.slice(0,2)!==x.time.slice(0,2))||recent.some(m=>Date.now()-Date.parse(m.timestamp)<45*60000)){
           set('conflict');continue;
         }
       }
       stage='recheck';
-      const dup=futureRecent_(token).find(m=>futureMatch_(x,m));
+      const fresh=futureRecent_(token);
+      const dup=fresh.find(m=>futureMatch_(x,m));
       if(dup){rec.publishedAt=dup.timestamp;rec.media=dup.id;rec.url=dup.permalink;set('published');continue;}
+      if(date>=FF_START&&(!ffAllowance_(date,fresh,log,q.releases,x.artist)||
+        fresh.some(m=>Date.now()-Date.parse(m.timestamp)<45*60000)))return health('limit or spacing');
       if(futureClock_().slice(0,10)!==date||futureConfig_().enabled!==true||
         !ffConfirm_(cfg,x,key))return health('changed');
       // Durable fence BEFORE the only irreversible call. Never replay an ambiguous response.

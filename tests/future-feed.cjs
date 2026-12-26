@@ -25,21 +25,32 @@ const record={publishedAt:new Date(Date.now()-73*3600000).toISOString(),state:'p
 x.metricValues_=()=>({reach:500,saved:12,comments:3})
 x.futureInsights_([record],1,()=>{})
 assert.equal(record.h72.savedPer1000,24);assert.equal(record.h24,undefined)
-assert.equal(x.ffWeek_('2026-12-28'),'2026-12-29')
-assert.equal(x.ffWeek_('2027-01-04'),'2026-12-29')
-assert.equal(x.ffWeek_('2027-01-05'),'2027-01-05')
-const planItem={id:'editorial-2026-12-29',date:'2026-12-29',card:[0,'test'],caption:'ok',artist:'',link:''}
-const plans={weeks:{'2026-12-29':{items:[planItem]}}}
+assert.equal(x.ffWeek_('2026-12-28'),'2026-12-28')
+assert.equal(x.ffWeek_('2027-01-03'),'2026-12-28')
+assert.equal(x.ffWeek_('2027-01-04'),'2027-01-04')
+const day='2026-12-29',planItem={id:'edition-'+day+'-1830',date:day,time:'18:30',steps:['a','b','c'],card:[0,'test'],caption:'ok',artist:'',link:''}
+const plans={weeks:{'2026-12-28':{items:[planItem],at:day,version:11,releases:[]},'2027-01-04':{at:day}}}
 x.ffPlans_=()=>plans
-let q={date:planItem.date,items:[]}
+let q={date:day,items:[]}
 x.ffArrange_({enabled:true},q,[],'18:30');assert.equal(q.items.length,1)
-q.items=[item];x.ffArrange_({enabled:true},q,[],'18:30');assert.equal(q.items.length,1);assert.equal(q.items[0],item)
+q.items=[item];x.ffArrange_({enabled:true},q,[],'18:30');assert.equal(q.items.length,2);assert.equal(q.items[0],item)
 x.futureCall_=()=>q
-assert.equal(x.ffConfirm_({},planItem),false)
-q.items=[]
-assert.equal(x.ffConfirm_({},planItem),true)
-console.log('PASS week boundary, editorial slot, release takes priority, late release blocks card')
-
+q.items=[{...item,time:'18:30'}];assert.equal(x.ffConfirm_({},planItem),false)
+q.items=[];assert.equal(x.ffConfirm_({},planItem),true)
+const history=Array.from({length:20},(_,i)=>({id:String(i),timestamp:'2026-12-27T21:00:00Z'}))
+assert.equal(x.ffAllowance_(day,history,[],[],true),false)
+assert.equal(x.ffAllowance_(day,history.slice(1),[],[{id:'a',date:day}],false),false)
+assert.equal(x.ffAllowance_(day,history.slice(1),[],[{id:'a',date:day}],true),true)
+assert.equal(x.ffAllowance_(day,history.slice(1),[{media:'1',state:'published',publishedAt:history[0].timestamp}],[],true),true)
+assert.equal(x.ffAllowance_(day,history.slice(1),[{id:'amb',date:day,state:'sending'}],[],true),false)
+assert.equal(x.ffAllowance_('2027-01-04',history,[],[],true),true)
+let hist=[]
+for(let i=0;i<100;i++){
+ const design=x.ffDesign_(i%3?planItem:{...item,date:day},hist)
+ assert.ok(hist.slice(-14).every(r=>r.design[0]!==design[0]&&r.design[1]!==design[1]))
+ hist.push({state:'published',design})
+}
+console.log('PASS 20/week, Moscow, uncertain submissions, reserved releases, multiple daily posts, rolling 15')
 assert.equal(out[0].caption,'НОВЫЙ РЕЛИЗ\n\nGROUP - SONG\n\na\nb\nc\nd\n\nФЬЮЧЕ — это христианский музыкальный лейбл, цель которого помогать взращивать известность христианских артистов и качество их контента')
 assert.equal(out[2].caption,'hello\n\nФЬЮЧЕ — это христианский музыкальный лейбл, цель которого помогать взращивать известность христианских артистов и качество их контента')
 assert.throws(()=>x.futureCaption_({...item,verse:['a','b','c']}))
@@ -58,3 +69,10 @@ assert.equal(out[7].media_type,'CAROUSEL');assert.equal(out.filter(p=>p.video_ur
 time='18:30';posts=[{caption:'other',timestamp:new Date().toISOString()}];tick();assert.equal(sent,0)
 posts=[];tick();tick();assert.equal(sent,1)
 console.log('PASS seven slides, single footer, Moscow timer, recent post guard and single publish')
+log=[];posts=[];out.length=0;sent=0
+x.futureClock_=()=>day+' 18:35'
+x.futureCall_=(_,path)=>path==='/day'?{date:day,items:[]}:{children:Array.from({length:5},(_,i)=>({url:'/page/'+i}))}
+tick();tick()
+assert.equal(sent,1);assert.equal(out.length,6);assert.equal(out[5].media_type,'CAROUSEL')
+log=[];posts=history;tick();assert.equal(sent,1)
+console.log('PASS real editorial path mocked, retry and limit')

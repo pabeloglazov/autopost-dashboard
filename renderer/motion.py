@@ -55,11 +55,29 @@ def scene(x,source):
           '9.jpg':(6,79,94)}.get(x.get('file'),main)
     other=max(colors,key=lambda p:math.dist(p[1],main)*p[0]**.2)[1]
     style={'1.jpg':2,'2.jpg':1,'3.jpg':0,'4.jpg':0,'7.jpg':1,'8.jpg':2,'9.jpg':0}.get(x.get('file'),sum(x['id'].encode())%3 if 'id' in x else 0)
+    look=x.get('look',-1)
+    if look>=0:
+        main=THEMES[look]
+        style=3+look
     bg=Image.new('RGB',(1080,1920)); d=ImageDraw.Draw(bg)
     for y in range(1920):
         d.line((0,y,1080,y),fill=tint(main,.12+.21*math.sin(PI*y/1920)**2,1))
     light=tint(main,.81,.85)
-    if style==0:
+    if look>=0:
+        accent=tint(main,.47,.9)
+        for j in range(12):
+            if look%4==0:
+                d.polygon([(540,1100),(j*160-400,1750),(j*160-316,1750)],accent)
+                d.polygon([(540,1100),(j*160-400,700),(j*160-316,700)],accent)
+            elif look%4==1:
+                d.polygon([(0,1240+j*40),(365,1350+j*40),(820,1190+j*40),(1080,1260+j*40),(1080,1920),(0,1920)],tint(main,.28+j*.035,.8))
+            elif look%4==2:
+                u=j*110
+                d.polygon([(u,1400),(u+51,1451),(u,1502),(u-51,1451)],accent)
+                d.polygon([(0,962),(1080,680),(1080,960),(0,1210)],tint(other,.36,.9))
+            else:
+                for u in (0,1080):d.ellipse((u-184-j*9,756+j*45,u+184+j*9,1160+j*45),outline=accent,width=5)
+    elif style==0:
         for k in range(6):
             r=660-20*k
             d.ellipse((540-r,1295-r,540+r,1295+r),fill=tint(main,.27+k*.024,1))
@@ -102,14 +120,21 @@ def scene(x,source):
     def frame(i,level):
         t=i*2*PI/450
         im=bg.copy();dr=ImageDraw.Draw(im)
-        for k in range(20):
+        for k in range(20 if look<0 else 0):
             cx=(k*307+31)%1080;cy=(k*619+130)%1920+24*math.sin(2*t+k)
             if 285<cy<705:continue
             r=3+10*(.5+.5*math.sin(t*4+k))**2+level*5
             dr.polygon([(cx,cy-r*1.6),(cx+r*.25,cy-r*.22),(cx+r,cy),(cx+r*.25,cy+r*.22),(cx,cy+r*1.6),(cx-r*.25,cy+r*.22),(cx-r,cy),(cx-r*.25,cy-r*.22)],fill=light)
         sy=743
         sx=165
-        if style==0:
+        if look>=0:
+            sy+=round(13*math.sin(t))
+            for j in range(9):
+                theta=j*2*PI/9+t*(1+look%3)
+                u=540+502*math.cos(theta);v=1120+414*math.sin(theta)
+                r=3+level*6
+                dr.ellipse((u-r,v-r,u+r,v+r),fill=light)
+        elif style==0:
             sx=95
             dx=376+round(26*math.sin(t)-132*(1-min(1,i/38))**3)
             im.paste((15,12,21),(dx,sy+43,dx+664,sy+707),mask)
@@ -151,3 +176,5 @@ def encode(tmp,frame,samples,start,duration):
             p.stdin.write(frame(i,amp).tobytes())
         p.stdin.close()
         if p.wait(timeout=25):raise RuntimeError('encoding')
+
+THEMES=[(55,52,62),(88,112,115),(66,44,103),(21,106,72),(122,47,69),(40,60,135),(147,77,24),(32,100,130),(104,100,26),(123,51,118),(127,38,15),(19,110,105),(88,44,22),(85,111,59),(50,51,84),(114,56,84)]
