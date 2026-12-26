@@ -106,6 +106,7 @@ def series(date,expiry,filename):
 from catalog import calendar
 from issues import plan as make_plan
 from frames import slide, ART, COLORS
+from issues import APPROVED
 @app.post('/schedule')
 def schedule():
     if not hmac.compare_digest(request.headers.get('X-Feed-Key',''),KEY):abort(403)
@@ -121,10 +122,10 @@ def batch():
     if not hmac.compare_digest(request.headers.get('X-Feed-Key',''),KEY):abort(403)
     data=request.get_json()
     art,color=data['design']
-    if art not in ART or color not in COLORS:abort(400)
+    if APPROVED.get(art)!=color and (art not in ART or color not in COLORS):abort(400)
     _,tag,h,b=data['card']
     body=['']+data['steps']+['']
-    if not 5<=len(body)<=10:abort(400)
+    if not (len(body)==2 if art==22 else 5<=len(body)<=10):abort(400)
     children=[]
     expiry=int(time.time())+10800
     for i,text in enumerate(body):

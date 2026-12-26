@@ -1,6 +1,7 @@
 from motion import font,lines,draw_rows
 from PIL import Image,ImageDraw,ImageOps
-import io,math
+import io,math,hashlib,json
+from pathlib import Path
 from issues import SIGN
 ink='#19182f';cream='#fff8df'
 def base(bg,tag,title,sub,fg=ink,release=False):
@@ -97,9 +98,38 @@ def post(idx,color,tag,title,sub):
 # Each cover style is reserved in the durable publication log.
 ART=[0,2,3,4,7,8,9,11,12,13,14,15,16,17,18,19,20,21]
 COLORS=['#ffb9c9','#ffd033','#bbaaef','#8ed3fe','#ff9665','#b9e586','#ffcc9c','#8ce6d8','#ede5cc','#89aff2','#f59ad3','#b9cfbb','#ef8979','#cec6c0','#dfed54','#91dbfe','#ebbd74','#e9aff5']
+def greeting(i):
+ red='#bf123e';gold='#ffcc47'
+ h,s=[('С Новым годом!','Пусть в 2027 году ваши песни звучат там, где их особенно ждут'),('Кто мы?',SIGN)][i]
+ im,d=base(red,'от команды фьюче',h,s,'white')
+ def star(x,y,r,c):
+  d.polygon([(x+math.sin(j*math.pi/4)*r*(.28 if j%2 else 1),y+math.cos(j*math.pi/4)*r*(.28 if j%2 else 1)) for j in range(8)],c)
+ if i==0:
+  for x,y,r in [(90,1130,34),(192,895,52),(356,704,23),(725,813,23),(910,1000,48),(967,718,31),(75,662,18),(862,1250,26)]:star(x,y,r,cream)
+  for y,w,c in [(980,252,'#20ad88'),(1180,370,'#007560'),(1390,487,'#094439')]:
+   d.polygon([(540,y-321),(540-w,y),(540+w,y)],c)
+  star(540,660,118,gold)
+  for x,y,r,c in [(420,951,32,cream),(618,917,33,gold),(521,1113,39,'#ff7654'),(337,1160,27,gold),(710,1090,28,cream),(754,1337,42,'#fba6c5'),(454,1317,36,gold),(227,1344,30,cream)]:
+   d.ellipse((x-r,y-r,x+r,y+r),c)
+  for x,y in [(222,1082),(805,903),(597,1290)]:
+   d.ellipse((x-48,y-25,x+13,y+20),ink)
+   d.line((x+4,y-6,x+4,y-116,x+65,y-90),ink,19)
+ else:
+  logo=Image.open('media/logo-white.png').convert('RGBA').resize((796,117));im.paste(logo,(142,935),logo);star(540,825,50,gold)
+ b=io.BytesIO()
+ im.crop((0,45,1080,1395)).save(b,'JPEG',quality=96,subsampling=0)
+ return b.getvalue()
+
+def proof_path(v,i):
+    digest=hashlib.sha256(json.dumps([v,i],ensure_ascii=False).encode()).hexdigest()
+    return Path('media/proofs')/(digest+'.jpg')
+
 def slide(v,i):
+    proof=proof_path(v,i)
+    if proof.is_file():return proof.read_bytes()
     art,color,tag,h,sub,n,body=v
     if not 0<=i<n<=10:raise ValueError('index')
+    if art==22 and n==2:return greeting(i)
     if i==0:
         im=post(art,color,tag,h,sub)
         if art in (19,20,21):
@@ -141,10 +171,61 @@ def slide(v,i):
             for j in ([10],[67],[63,69],[10,67])[min(i-1,3)]:
                 x=124+j*11;d.line((x,895,x,1203),cream,8)
         else:
-            for j in range(9):
-                x=138+100*j;y=1050+round(math.sin((i+j)*.88)*88)
-                d.ellipse((x-41,y-41,x+41,y+41),cream if j%3 else ink)
+            diagram(d,art,i,color)
     # Instagram 4:5 with the inner 3:4 profile crop protected.
     canvas=Image.new('RGB',(1080,1350),color)
     canvas.paste(im,(0,-45))
     b=io.BytesIO();canvas.save(b,'JPEG',quality=94,subsampling=0);return b.getvalue()
+
+def diagram(d,art,i,c):
+    # Miniatures for the action on this page. Sequence markers are shared.
+    if art==4:
+        d.rounded_rectangle((92,927,984,1166),38,cream,outline=ink,width=9)
+        d.line((92,993,984,993),ink,8)
+        for x in (136,178,220):d.ellipse((x-10,949,x+10,969),ink)
+        for x in (445,592):
+            d.rounded_rectangle((x-102,1037,x+102,1122),42,outline=ink,width=13)
+        d.line((450,1080,582,1080),cream,30)
+        d.line((471,1080,565,1080),ink,13)
+    elif art==12:
+        for j in range(3):
+            x=230+306*j
+            d.rounded_rectangle((x-133,897,x+133,1174),22,ink)
+            d.ellipse((x-55,937,x+55,1047),[cream,c,'#ffb342'][(j+i)%3])
+            d.rounded_rectangle((x-90,1060,x+90,1140),39,cream)
+    elif art==13:
+        for j in range(7):
+            x=152+j*129;y=1095-83*int((i+j)%3==1)
+            d.ellipse((x-46,y-46,x+46,y+46),ink)
+            d.rounded_rectangle((x-60,y+49,x+60,y+126),36,ink)
+            if y<1050:
+                for a in (-1,1):d.line((x+35*a,y+108,x+64*a,y-75),ink,17)
+    elif art==14:
+        for j in range(4):
+            x=205+219*j;y=1057-round(45*math.sin(i+j))
+            fill=ink if j==i-1 else cream
+            for a in (-1,1):d.ellipse((x+a*41-50,y-59,x+a*41+50,y+41),fill)
+            d.polygon([(x-83,y+18),(x,y+107),(x+83,y+18)],fill)
+    elif art==15:
+        for j in range(4):
+            x=200+j*223
+            d.ellipse((x-89,954,x+89,1132),ink)
+            d.pieslice((x-78,965,x+78,1121),-90,-90+90*(j+1),'#ff7039' if i-1==j else cream)
+            d.ellipse((x-16,1027,x+16,1059),c)
+    elif art in (8,3):
+        for j,letter in enumerate('АБ'):
+            x=100+456*j;fill=ink if (i+j)%2 else cream
+            d.rounded_rectangle((x,927,x+422,1165),35,fill)
+            d.text((x+48,990),letter,font=font(86),fill=c)
+            for k in range(17):
+                v=round(20+51*abs(math.sin(k*.37+i+j)));u=x+163+k*13
+                d.rounded_rectangle((u,1046-v,u+7,1046+v),3,c)
+    elif art==16:
+        for j in range(10):
+            x=99+89*j
+            d.rounded_rectangle((x,946,x+73,1157),14,ink if [1,1,2,2,2,3,3,3,4,4][j]==i else cream)
+            d.line((x+36,946,x+36,986),c,5)
+    else:
+        for j in range(9):
+            x=138+100*j;y=1050+round(math.sin((i+j)*.88)*88)
+            d.ellipse((x-41,y-41,x+41,y+41),cream if j%3 else ink)

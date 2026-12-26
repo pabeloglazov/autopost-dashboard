@@ -29,7 +29,7 @@ assert.equal(x.ffWeek_('2026-12-28'),'2026-12-28')
 assert.equal(x.ffWeek_('2027-01-03'),'2026-12-28')
 assert.equal(x.ffWeek_('2027-01-04'),'2027-01-04')
 const day='2026-12-29',planItem={id:'edition-'+day+'-1830',date:day,time:'18:30',steps:['a','b','c'],card:[0,'test'],caption:'ok',artist:'',link:''}
-const plans={weeks:{'2026-12-28':{items:[planItem],at:day,version:11,releases:[]},'2027-01-04':{at:day}}}
+const plans={weeks:{'2026-12-28':{edition:'ny17',items:[planItem],at:day,version:11,releases:[]},'2027-01-04':{at:day}}}
 x.ffPlans_=()=>plans
 let q={date:day,items:[]}
 x.ffArrange_({enabled:true},q,[],'18:30');assert.equal(q.items.length,1)
@@ -76,3 +76,16 @@ tick();tick()
 assert.equal(sent,1);assert.equal(out.length,6);assert.equal(out[5].media_type,'CAROUSEL')
 log=[];posts=history;tick();assert.equal(sent,1)
 console.log('PASS real editorial path mocked, retry and limit')
+const ny={...planItem,date:'2026-12-31',id:'edition-2026-12-31-2100',time:'21:00',steps:[],design:[22,'#bf123e'],card:[22,'NY'],caption:'NY greeting'}
+assert.equal(x.ffGreeting_(ny),true)
+assert.equal(x.ffGreeting_({...ny,id:'other'}),false)
+assert.equal(x.ffCurrent_({at:day},'2026-12-28',day),false)
+assert.deepEqual(x.ffDesign_(ny,[]),ny.design)
+plans.weeks['2026-12-28']={items:[ny],version:11,edition:'ny17',at:ny.date,releases:[]}
+plans.weeks['2027-01-04'].at=ny.date
+x.futureClock_=()=>ny.date+' 21:01'
+x.futureCall_=(_,path)=>path==='/day'?{date:ny.date,items:[]}:{children:[{url:'/1'},{url:'/2'}]}
+log=[];posts=[];out.length=0;sent=0
+tick();tick()
+assert.equal(sent,1);assert.equal(out.length,3);assert.equal(out[2].media_type,'CAROUSEL')
+console.log('PASS replacement guard and single two-page greeting')

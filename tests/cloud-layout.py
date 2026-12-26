@@ -8,11 +8,16 @@ with patch.object(issues,'news',return_value=[]):
         start=date.fromisoformat(ds)
         plan=issues.plan(start,{},start)
         assert len(plan['items'])>=7
+        if ds=='2026-12-28':
+            assert plan['edition']=='ny17' and len(plan['items'])==13
+            assert len({x['id'] for x in plan['items']})==13
+            assert sum(len(x['steps'])+2 for x in plan['items'])==74
+            for i in range(2):assert len({x['design'][i] for x in plan['items']})==13
         for x in plan['items']:
             body=['']+x['steps']+['']
-            assert 5<=len(body)<=10,(x['title'],len(body))
+            assert (len(body)==2 if x['id']=='edition-2026-12-31-2100' else 5<=len(body)<=10),(x['title'],len(body))
             for i,v in enumerate(body):
-                a=frames.slide([x['card'][0],frames.COLORS[0],*x['card'][1:],len(body),v],i)
+                a=frames.slide([x['card'][0],x.get('design',[0,frames.COLORS[0]])[1],*x['card'][1:],len(body),v],i)
                 assert Image.open(io.BytesIO(a)).size==(1080,1350)
     print('PASS cloud layouts and calendar')
 rows=[dict(format='carousel',window='24',reach=500,comments=c,saved=s,topic=t,id=i,ageDays=2)

@@ -35,7 +35,7 @@ function futureLive_(url){
 }
 function futureStatus_(){
   const cfg=futureConfig_(), clock=futureClock_();
-  const status={version:12,ok:true,enabled:cfg.enabled,clock,last:PROPS.getProperty('FUTURE_FEED_HEALTH'),
+  const status={version:13,ok:true,enabled:cfg.enabled,clock,last:PROPS.getProperty('FUTURE_FEED_HEALTH'),
     timer:ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()==='threadsTick'),
     log:readJson_(FF_LOG).slice(-15)};
   try{
@@ -53,7 +53,7 @@ function futureStatus_(){
     for(const x of week.items.filter(x=>x.date===ds))status.today.push([x.title,x.time,x.steps.length+2]);
   }
   status.plans=Object.keys(plans).sort().slice(-2).map(k=>{
-    const p=plans[k];return {start:k,at:p.at,releases:p.releases,report:p.report,calendar:p.calendar,signals:p.signals,counts:p.counts,hope:p.hope,preview:p.preview,slots:p.items.map(x=>[x.date,x.title,x.source||'',x.time,(x.steps||[]).length+2])};
+    const p=plans[k];return {start:k,edition:p.edition,at:p.at,releases:p.releases,report:p.report,calendar:p.calendar,signals:p.signals,counts:p.counts,hope:p.hope,preview:p.preview,slots:p.items.map(x=>[x.date,x.title,x.source||'',x.time,(x.steps||[]).length+2])};
   });
   return status;
 }
@@ -132,7 +132,7 @@ function futureTick_(){
           x.revision=JSON.stringify([x.caption,x.steps,rec.design]);
           x.carousel=rec.container&&rec.revision===x.revision?[]:
             futureCall_(cfg,'/batch',{design:rec.design,card:x.card,steps:x.steps}).children;
-          if(!rec.container&&(!Array.isArray(x.carousel)||x.carousel.length<5||x.carousel.length>10))throw Error('slides');
+          if(!rec.container&&(!Array.isArray(x.carousel)||(ffGreeting_(x)?x.carousel.length!==2:x.carousel.length!==x.steps.length+2)||x.carousel.length>10))throw Error('slides');
         }
       }
       if(x.carousel){

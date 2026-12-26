@@ -44,13 +44,23 @@ function ffInputs_(start,log){
   }catch(_){console.warn('Threads insights unavailable');}
   return {start,threads,own,other:other.slice(0,160),used:used.slice(-240),tracks:tracks.reverse().slice(0,30),hope};
 }
+const FF_NY_WEEK='2026-12-28';
+function ffGreeting_(x){
+  return x.id==='edition-2026-12-31-2100'&&x.card?.[0]===22&&x.steps?.length===0;
+}
+function ffCurrent_(week,start,day){
+  return week?.at===day&&(start!==FF_NY_WEEK||week.edition==='ny17');
+}
 function ffGenerate_(cfg,start,plans,log,day){
   const data=ffInputs_(start,log);
   const week=futureCall_(cfg,'/schedule',data);
+  if(start===FF_NY_WEEK&&(week.edition!=='ny17'||week.items.length!==13||
+      !week.items.some(ffGreeting_)||week.items.some(x=>!x.design||x.design[0]!==x.card[0])))
+    throw Error('incomplete approved edition');
   if(week.version!==11||week.start!==start||!Array.isArray(week.releases)||
      !week.items.length||week.items.length>20||new Set(week.items.map(x=>x.id)).size!==week.items.length||
      week.items.some(x=>ffWeek_(x.date)!==start||x.id!=='edition-'+x.date+'-'+x.time.replace(':','')||
-       x.artist||x.link||!x.card||!x.caption||!Array.isArray(x.steps)||x.steps.length<3||x.steps.length>8))
+       x.artist||x.link||!x.card||!x.caption||!Array.isArray(x.steps)||(x.steps.length<3&&!ffGreeting_(x))||x.steps.length>8))
     throw Error('invalid plan');
   const old=plans.weeks[start];
   week.items=week.items.filter(x=>x.date>=FF_START).map(x=>{
@@ -69,19 +79,19 @@ function ffArrange_(cfg,q,log,hm){
   // The old single images must never compete with a carousel.
   q.items=q.items.filter(x=>x.artist||x.carousel);
   const current=plans.weeks[start];
-  const target=current?.at!==q.date?start:plans.weeks[next]?.at!==q.date?next:null;
+  const target=!ffCurrent_(current,start,q.date)?start:!ffCurrent_(plans.weeks[next],next,q.date)?next:null;
   if(target&&Number(PROPS.getProperty('FF_PLAN_ATTEMPT')||0)<Date.now()){
     PROPS.setProperty('FF_PLAN_ATTEMPT',String(Date.now()+8*60000));
     try{
       ffGenerate_(cfg,target,plans,log,q.date);
-      if(target===start&&hm<'11:00'&&plans.weeks[next]?.at!==q.date)
+      if(target===start&&hm<'11:00'&&!ffCurrent_(plans.weeks[next],next,q.date))
         ffGenerate_(cfg,next,plans,log,q.date);
       PROPS.deleteProperty('FF_PLAN_ATTEMPT');
     }
     catch(e){console.warn('Daily editorial refresh unavailable');}
   }
   const week=plans.weeks[start];
-  if(week?.version!==11||week.at!==q.date){q.planMissing=true;return;}
+  if(week?.version!==11||!ffCurrent_(week,start,q.date)){q.planMissing=true;return;}
   q.releases=week.releases;
   for(const item of week.items){
     if(item.date!==q.date||item.time>hm)continue;
@@ -95,7 +105,7 @@ function ffConfirm_(cfg,x,key){
   if(x.card){
     const week=ffPlans_().weeks[ffWeek_(x.date)];
     const p=week?.items.find(y=>y.id===x.id);
-    return week?.at===x.date&&p&&p.caption===x.caption&&
+    return ffCurrent_(week,ffWeek_(x.date),x.date)&&p&&p.caption===x.caption&&
       !q.items.some(y=>(y.artist||y.carousel)&&y.time===x.time);
   }
   if(x.carousel)return q.items.some(y=>y.id===x.id&&y.revision===x.revision&&y.time===x.time)
@@ -135,6 +145,7 @@ function ffDesign_(x,log){
     if(look==null)throw Error('no release design');
     return [100+look,'release-'+look];
   }
+  if(x.design&&ffWeek_(x.date)===FF_NY_WEEK)return x.design;
   const art=[x.card[0],...FF_ART].find(i=>!usedArt.has(i));
   const desired=({7:0,0:1,4:2,12:3,13:4,14:10,15:8,3:7,16:9,17:5})[art]??art%FF_COLORS.length;
   const color=FF_COLORS.map((_,i)=>FF_COLORS[(desired+i)%FF_COLORS.length]).find(c=>!usedColors.has(c));
