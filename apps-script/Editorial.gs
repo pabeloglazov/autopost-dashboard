@@ -72,11 +72,16 @@ function ffArrange_(cfg,q,log,hm){
   const target=current?.at!==q.date?start:plans.weeks[next]?.at!==q.date?next:null;
   if(target&&Number(PROPS.getProperty('FF_PLAN_ATTEMPT')||0)<Date.now()){
     PROPS.setProperty('FF_PLAN_ATTEMPT',String(Date.now()+8*60000));
-    try{ffGenerate_(cfg,target,plans,log,q.date);PROPS.deleteProperty('FF_PLAN_ATTEMPT');}
+    try{
+      ffGenerate_(cfg,target,plans,log,q.date);
+      if(target===start&&hm<'11:00'&&plans.weeks[next]?.at!==q.date)
+        ffGenerate_(cfg,next,plans,log,q.date);
+      PROPS.deleteProperty('FF_PLAN_ATTEMPT');
+    }
     catch(e){console.warn('Daily editorial refresh unavailable');}
   }
   const week=plans.weeks[start];
-  if(week?.version!==11||week.at!==q.date)return;
+  if(week?.version!==11||week.at!==q.date){q.planMissing=true;return;}
   q.releases=week.releases;
   for(const item of week.items){
     if(item.date!==q.date||item.time>hm)continue;
@@ -118,14 +123,15 @@ function ffAllowance_(date,media,log,releases,artist){
 const FF_ART=[0,2,3,4,7,8,9,11,12,13,14,15,16,17,18,19,20,21];
 const FF_COLORS=['#ffb9c9','#ffd033','#bbaaef','#8ed3fe','#ff9665','#b9e586','#ffcc9c','#8ce6d8','#ede5cc','#89aff2','#f59ad3','#b9cfbb','#ef8979','#cec6c0','#dfed54','#91dbfe','#ebbd74','#e9aff5'];
 function ffDesign_(x,log){
-  const history=log.filter(r=>['published','accepted','sending'].includes(r.state)).slice(-14);
+  const history=log.filter(r=>['published','accepted','sending'].includes(r.state)).sort((a,b)=>String(a.publishedAt||a.at||'').localeCompare(String(b.publishedAt||b.at||''))).slice(-14);
   const used=history.map(r=>r.design).filter(Boolean);
   const usedColors=new Set(used.map(v=>v[1])),usedArt=new Set(used.map(v=>v[0]));
   // Legacy covers in the transition window.
   if(history.some(r=>!r.design)){usedArt.add(2);usedArt.add(3);usedColors.add('#ef8979');usedColors.add('#8ce6d8');}
   if(x.artist){
     const preferred={'2026-12-29':0,'2026-12-31':1,'2027-01-01':2,'2027-01-02':3}[x.date]??x.preferred??0;
-    const look=Array.from({length:16},(_,i)=>(preferred+i)%16).find(i=>!usedArt.has(100+i));
+    const order=x.order||Array.from({length:16},(_,i)=>(preferred+i)%16);
+    const look=order.find(i=>Number.isInteger(i)&&i>=0&&i<16&&!usedArt.has(100+i));
     if(look==null)throw Error('no release design');
     return [100+look,'release-'+look];
   }

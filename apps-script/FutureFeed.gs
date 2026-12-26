@@ -35,18 +35,23 @@ function futureLive_(url){
 }
 function futureStatus_(){
   const cfg=futureConfig_(), clock=futureClock_();
-  const status={version:11,ok:true,enabled:cfg.enabled,clock,last:PROPS.getProperty('FUTURE_FEED_HEALTH'),
+  const status={version:12,ok:true,enabled:cfg.enabled,clock,last:PROPS.getProperty('FUTURE_FEED_HEALTH'),
     timer:ScriptApp.getProjectTriggers().some(t=>t.getHandlerFunction()==='threadsTick'),
     log:readJson_(FF_LOG).slice(-15)};
   try{
     const list=futureCall_(cfg,'/day').items;
-    status.today=list.map(x=>[x.title,x.time,x.blocked||'ready']);
+    status.today=list.filter(x=>clock.slice(0,10)<FF_START||x.artist||x.carousel).map(x=>[x.title,x.time,x.blocked||'ready']);
   }catch(_){status.renderer='unavailable';}
   try{status.recent=futureRecent_(token_('future')).slice(0,4).map(m=>m.permalink);}catch(_){status.instagram='unavailable';}
   status.linkTest=PROPS.getProperty('FF_LINK_TEST');
   const probe=PROPS.getProperty('FF_PROBE');
   if(probe&&/^\d+$/.test(probe))try{status.test=api_('get','/'+probe+'?fields=status_code',token_('future')).status_code;}catch(_){status.test='expired';}
   const plans=ffPlans_().weeks;
+  const ds=clock.slice(0,10),week=plans[ffWeek_(ds)];
+  if(week?.version===11&&ds>=FF_START){
+    status.today=status.today||[];
+    for(const x of week.items.filter(x=>x.date===ds))status.today.push([x.title,x.time,x.steps.length+2]);
+  }
   status.plans=Object.keys(plans).sort().slice(-2).map(k=>{
     const p=plans[k];return {start:k,at:p.at,releases:p.releases,report:p.report,calendar:p.calendar,signals:p.signals,counts:p.counts,hope:p.hope,preview:p.preview,slots:p.items.map(x=>[x.date,x.title,x.source||'',x.time,(x.steps||[]).length+2])};
   });
@@ -75,7 +80,7 @@ function futureTick_(){
     if(cfg.enabled && log.length){
       try{futureInsights_(log,token_('future'),save);}catch(_){console.warn('Insights unavailable');}
     }
-    if(!due.length && !(cfg.probe && !cfg.enabled))return health('idle');
+    if(!due.length && !(cfg.probe && !cfg.enabled))return health(q.planMissing?'check daily plan':'idle');
     stage='instagram';
     const token=token_('future'),recent=futureRecent_(token);
     // One private, unposted container to verify Meta ingestion during commissioning.
@@ -113,7 +118,7 @@ function futureTick_(){
         if(recent.some(m=>Date.now()-Date.parse(m.timestamp)<45*60000)){pending.push('spacing');continue;}
         if(x.card||x.artist){
           if(x.artist&&x.date>'2027-01-03'&&!rec.design){
-            try{x.preferred=futureCall_(cfg,'/palette',{id:x.id}).preferred;}catch(_){console.warn('Palette fallback');}
+            try{x.order=futureCall_(cfg,'/palette',{id:x.id}).order;}catch(_){console.warn('Palette fallback');}
           }
           const design=rec.design&&rec.format&&!log.slice(-14).some(r=>r!==rec&&r.state==='published'&&r.design&&
             (r.design[0]===rec.design[0]||r.design[1]===rec.design[1]))?rec.design:ffDesign_(x,log);
