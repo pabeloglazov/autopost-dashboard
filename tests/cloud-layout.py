@@ -15,3 +15,27 @@ with patch.object(issues,'news',return_value=[]):
                 a=frames.slide([x['card'][0],frames.COLORS[0],*x['card'][1:],len(body),v],i)
                 assert Image.open(io.BytesIO(a)).size==(1080,1350)
     print('PASS cloud layouts and calendar')
+rows=[dict(format='carousel',window='24',reach=500,comments=c,saved=s,topic=t,id=i,ageDays=2)
+      for i,(c,s,t) in enumerate([(10,1,'launch'),(1,7,'church'),(4,2,'voice')])]
+weights,metrics=issues.score({'own':rows})
+assert metrics['24comments']['median']==8 and metrics['24saved']['median']==4
+assert weights['voice']==0 and weights['launch']>0
+assert issues.score({'own':rows[:2]})[0]['launch']==0
+with patch.object(issues,'news',return_value=[]):
+    history=[]
+    for n in range(25):
+        day=date(2027,1,11)+issues.timedelta(days=7*n)
+        week=issues.plan(day,{'used':history},day)
+        assert len(week['items'])==7
+        for post in week['items']:
+            assert post['title'] not in history[-104:]
+            history.append(post['title'])
+            assert 3<=len(post['steps'])<=8
+            frames.slide([post['card'][0],frames.COLORS[0],*post['card'][1:],len(post['steps'])+2,''],0)
+print('PASS independent metrics, small sample guard, 25 future plans')
+for look in range(16):
+    src=io.BytesIO()
+    Image.new('RGB',(500,500),'#ac4650').save(src,'PNG')
+    frame=motion.scene(dict(look=look,title='Длинное название песни для проверки',artist='Исполнитель',album=False),src.getvalue())
+    assert frame(60,.5).size==(1080,1920)
+print('PASS 16 styles')

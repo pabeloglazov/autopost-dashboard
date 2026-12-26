@@ -66,7 +66,26 @@ def scene(x,source):
     if look>=0:
         accent=tint(main,.47,.9)
         for j in range(12):
-            if look%4==0:
+            if look>=4:
+                x0,y0=540,1118
+                a=j*math.pi/6+look*.22
+                radius=430+j*8
+                u=round(x0+math.cos(a)*radius)
+                v=round(y0+math.sin(a)*radius)
+                r=65+look*5
+                if look==4:d.ellipse((u-r,v-r,u+r,v+r),fill=accent)
+                elif look==5:d.line((u,v,1080-u,1920-v),accent,24)
+                elif look==6:d.regular_polygon((u,v,r),6,rotation=30,outline=accent,width=5)
+                elif look==7:d.arc((u-r,v-r,u+r,v+r),45,306,accent,18)
+                elif look==8:d.rounded_rectangle((u-r,v-r,u+r,v+r),26,outline=accent,width=9)
+                elif look==9:d.polygon([(u-r,v+r),(u+r,v+r),(u,v-r)],accent)
+                elif look==10:d.ellipse((u-36,1140-r,u+36,1140+r),accent)
+                elif look==11:d.regular_polygon((u,v,r),5,rotation=j*6,fill=accent)
+                elif look==12:d.polygon([(u-r,v),(u,v-r),(u+r,v),(u,v+r)],outline=accent,width=9)
+                elif look==13:d.line((0,720+j*66,1080,1100+j*66),accent,25)
+                elif look==14:d.pieslice((u-r,v-r,u+r,v+r),j*30,j*30+130,accent)
+                else:d.regular_polygon((u,v,r),8,rotation=j*5,outline=accent,width=18)
+            elif look%4==0:
                 d.polygon([(540,1100),(j*160-400,1750),(j*160-316,1750)],accent)
                 d.polygon([(540,1100),(j*160-400,700),(j*160-316,700)],accent)
             elif look%4==1:
@@ -128,7 +147,12 @@ def scene(x,source):
         sy=743
         sx=165
         if look>=0:
-            sy+=round(13*math.sin(t))
+            sy+=round(14*math.sin(t+look))
+            sx+=round(10*math.cos(t+look))
+            if look%2:
+                scale=(1-math.cos(t))*0.018
+                size=round(750*(1+scale));sx-=(size-750)//2;sy-=(size-750)//2
+                artwork=sleeve.resize((size,size),Image.Resampling.BICUBIC)
             for j in range(9):
                 theta=j*2*PI/9+t*(1+look%3)
                 u=540+502*math.cos(theta);v=1120+414*math.sin(theta)
@@ -156,7 +180,7 @@ def scene(x,source):
                 dr.arc((540-r,660+12*k,540+r,660+12*k+2*r),a-11,a+11,fill=light,width=4)
             sy+=16
         im.paste((0,0,0),(sx-65,sy-49,sx+815,sy+831),shadow)
-        im.paste(sleeve,(sx,sy))
+        im.paste(artwork if look>=0 and look%2 else sleeve,(sx,sy))
         return im
     return frame
 def encode(tmp,frame,samples,start,duration):
@@ -177,4 +201,4 @@ def encode(tmp,frame,samples,start,duration):
         p.stdin.close()
         if p.wait(timeout=25):raise RuntimeError('encoding')
 
-THEMES=[(55,52,62),(88,112,115),(66,44,103),(21,106,72),(122,47,69),(40,60,135),(147,77,24),(32,100,130),(104,100,26),(123,51,118),(127,38,15),(19,110,105),(88,44,22),(85,111,59),(50,51,84),(114,56,84)]
+THEMES=[(55,56,64),(88,112,115),(66,44,103),(21,106,72),(122,47,69),(40,60,135),(147,77,24),(32,100,130),(104,100,26),(123,51,118),(127,38,15),(19,110,105),(88,44,22),(85,111,59),(50,51,84),(114,56,84)]

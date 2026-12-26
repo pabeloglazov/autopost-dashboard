@@ -148,3 +148,18 @@ def readiness():
     return {'items':[{'title':x['title'],'block':x.get('blocked'),'lines':len(x.get('verse',[])),
                       'cover':bool(x.get('_cover')),'audio':bool(x.get('_audio'))}
                      for x in day(str(ds)) if x.get('artist')]}
+
+@app.post('/palette')
+def palette():
+    if not hmac.compare_digest(request.headers.get('X-Feed-Key',''),KEY):abort(403)
+    from motion import THEMES
+    rid=request.get_json()['id']
+    item=next((x for x in day(today()) if x['id']==rid and x.get('_cover')),None)
+    if not item:abort(404)
+    im=Image.open(io.BytesIO(get(item['_cover']))).convert('RGB').resize((80,80))
+    colors=im.quantize(12).convert('RGB').getcolors()
+    rgb=max(colors,key=lambda p:(max(p[1])-min(p[1])+35)*p[0]**.55)[1]
+    def normalized(color):
+        return [c/max(1,max(color)) for c in color]
+    order=sorted(range(len(THEMES)),key=lambda i:math.dist(normalized(rgb),normalized(THEMES[i])))
+    return {'preferred':order[0],'order':order}
